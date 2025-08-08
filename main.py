@@ -56,19 +56,30 @@ async def _submit_kontext(prompt: str, input_image_b64: str) -> Dict[str, Any]:
         r.raise_for_status()
         return r.json()
 
-async def _poll_result(polling_url: str, tries: int = 40, delay_sec: float = 2.0) -> Dict[str, Any]:
-    """Poll for job completion result"""
+async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay_sec: float = 1.0) -> Dict[str, Any]:
+    """Poll for job completion result using BFL API format"""
     headers = {"x-key": BFL_API_KEY, "accept": "application/json"}
     async with httpx.AsyncClient(timeout=120) as cl:
-        for _ in range(tries):
+        for i in range(tries):
+            # Use the polling_url directly as returned by BFL API
             pr = await cl.get(polling_url, headers=headers)
             pr.raise_for_status()
             data = pr.json()
-            if data.get("status") == "succeeded":
+            
+            status = data.get("status")
+            print(f"Poll {i+1}: Status = {status}")  # Debug logging
+            
+            if status == "Ready":
                 return data
-            elif data.get("status") == "failed":
+            elif status in ["Error", "Failed", "failed"]:
                 return data
-            await asyncio.sleep(delay_sec)
+            elif status == "Pending":
+                # BFL API returns "Pending" while processing
+                await asyncio.sleep(delay_sec)
+                continue
+            else:
+                print(f"Unknown status: {status}, data: {data}")  # Debug logging
+                await asyncio.sleep(delay_sec)
     return {"status": "timeout"}
 
 @app.get("/", response_class=HTMLResponse)
@@ -219,9 +230,14 @@ async def telegram_webhook(request: Request):
     # Submit job to Kontext
     try:
         job = await _submit_kontext(caption, img_b64)
-        polling_url = job.get("polling_url") or job.get("pollingUrl") or job.get("url")
-        if not polling_url:
-            raise RuntimeError(f"No polling URL in response: {json.dumps(job)[:400]}")
+        print(f"API Response: {job}")  # Debug logging
+        
+        # BFL API returns 'id' and 'polling_url'
+        request_id = job.get("id")
+        polling_url = job.get("polling_url")
+        
+        if not polling_url or not request_id:
+            raise RuntimeError(f"Missing required fields in API response: {json.dumps(job)[:400]}")
         
         if chat_id and processing_msg:
             await bot.edit_message_text(
@@ -231,19 +247,22 @@ async def telegram_webhook(request: Request):
             )
             
     except Exception as e:
+        error_msg = str(e)
+        print(f"API Error: {error_msg}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                text=f"❌ Kontext API error: {e}",
+                text=f"❌ Kontext API error: {error_msg}",
                 chat_id=chat_id,
                 message_id=processing_msg.message_id
             )
-        return {"ok": False, "error": str(e)}
+        return {"ok": False, "error": error_msg}
     
     # Poll for result
-    result = await _poll_result(polling_url)
+    result = await _poll_result(polling_url, request_id)
     
-    if result.get("status") == "failed":
-        error_msg = result.get("error", "Unknown error")
+    if result.get("status") in ["Error", "Failed", "failed"]:
+        error_msg = result.get("error", result.get("message", "Unknown error"))
+        print(f"Processing failed: {error_msg}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
                 text=f"❌ Processing failed: {error_msg}\n\nTry a different prompt or image.",
@@ -252,7 +271,8 @@ async def telegram_webhook(request: Request):
             )
         return {"ok": True}
     
-    if result.get("status") != "succeeded":
+    if result.get("status") != "Ready":
+        print(f"Unexpected final status: {result.get('status')}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
                 text="⏰ Request timed out. The API might be busy.\n\nPlease try again in a few minutes.",
@@ -261,30 +281,31 @@ async def telegram_webhook(request: Request):
             )
         return {"ok": True}
     
-    # Get result image
-    image_bytes: bytes
-    if result.get("image_url"):
-        try:
-            image_bytes = await _download_bytes(result["image_url"])
-        except Exception as e:
-            if chat_id and processing_msg:
-                await bot.edit_message_text(
-                    text=f"❌ Could not download result: {e}",
-                    chat_id=chat_id,
-                    message_id=processing_msg.message_id
-                )
-            return {"ok": False, "error": str(e)}
-    else:
-        b64 = result.get("image_base64") or result.get("imageBase64")
-        if not b64:
-            if chat_id and processing_msg:
-                await bot.edit_message_text(
-                    text="❌ No image data returned from Kontext API.",
-                    chat_id=chat_id,
-                    message_id=processing_msg.message_id
-                )
-            return {"ok": False, "error": "No image data"}
-        image_bytes = base64.b64decode(b64)
+    # Get result image - BFL API returns result in 'result' field
+    result_data = result.get("result", {})
+    image_url = result_data.get("sample")  # BFL API uses 'sample' field for image URL
+    
+    if not image_url:
+        print(f"No image URL found. Result data: {result_data}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text="❌ No image URL returned from Kontext API.",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": "No image URL"}
+    
+    try:
+        image_bytes = await _download_bytes(image_url)
+    except Exception as e:
+        print(f"Failed to download image: {e}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Could not download result: {e}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": str(e)}
     
     # Send result
     if chat_id:
