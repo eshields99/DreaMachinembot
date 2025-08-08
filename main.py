@@ -49,7 +49,11 @@ async def _image_to_b64(url: str) -> str:
 
 async def _submit_kontext(prompt: str, input_image_b64: str) -> Dict[str, Any]:
     """Submit image editing job to Flux Kontext API"""
-    payload = {"prompt": prompt, "input_image": input_image_b64}
+    payload = {
+        "prompt": prompt, 
+        "input_image": input_image_b64,
+        "safety_tolerance": 5  # Less restrictive content filtering (0-6 scale)
+    }
     headers = {"x-key": BFL_API_KEY, "accept": "application/json", "content-type": "application/json"}
     async with httpx.AsyncClient(timeout=120) as cl:
         r = await cl.post(KONTEXT_ENDPOINT, headers=headers, json=payload)
@@ -73,6 +77,10 @@ async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay
                 return data
             elif status in ["Error", "Failed", "failed"]:
                 return data
+            elif status == "Content Moderated":
+                # Handle content moderation specifically
+                moderation_reasons = data.get("details", {}).get("Moderation Reasons", [])
+                return {"status": "content_moderated", "reasons": moderation_reasons}
             elif status == "Pending":
                 # BFL API returns "Pending" while processing
                 await asyncio.sleep(delay_sec)
@@ -266,6 +274,17 @@ async def telegram_webhook(request: Request):
         if chat_id and processing_msg:
             await bot.edit_message_text(
                 text=f"❌ Processing failed: {error_msg}\n\nTry a different prompt or image.",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": True}
+    
+    if result.get("status") == "content_moderated":
+        reasons = result.get("reasons", [])
+        print(f"Content moderated: {reasons}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text="🔒 Your image was flagged by the content filter.\n\nTry with a different image or less explicit editing request. The AI safety system is quite sensitive.",
                 chat_id=chat_id,
                 message_id=processing_msg.message_id
             )
