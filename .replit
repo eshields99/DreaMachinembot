@@ -15,10 +15,6 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Telegram Bot Server"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
 args = "Dream Machine App"
 
 [[workflows.workflow.tasks]]
@@ -34,15 +30,6 @@ task = "workflow.run"
 args = "Dream Machine"
 
 [[workflows.workflow]]
-name = "Telegram Bot Server"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "python main.py"
-waitForPort = 5000
-
-[[workflows.workflow]]
 name = "Dream Machine App"
 author = "agent"
 
@@ -50,9 +37,6 @@ author = "agent"
 task = "shell.exec"
 args = "node app-server.js"
 waitForPort = 3000
-
-[workflows.workflow.metadata]
-outputType = "webview"
 
 [[workflows.workflow]]
 name = "Dream Machine Web App"
@@ -80,9 +64,6 @@ author = "agent"
 task = "shell.exec"
 args = "node app-server.js"
 waitForPort = 3000
-
-[workflows.workflow.metadata]
-outputType = "webview"
 
 [[ports]]
 localPort = 3000
