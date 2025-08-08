@@ -46,16 +46,13 @@ task = "shell.exec"
 args = "PORT=3000 node app-server.js"
 waitForPort = 3000
 
-[workflows.workflow.metadata]
-outputType = "webview"
-
 [[workflows.workflow]]
 name = "Mobile App"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd DreamMachine && npx expo start --web"
+args = "cd DreamMachine && npx expo start --web --port 8081"
 waitForPort = 8081
 
 [workflows.workflow.metadata]
