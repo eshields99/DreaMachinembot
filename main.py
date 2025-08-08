@@ -13,6 +13,7 @@ BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DV
 BFL_API_KEY = os.getenv("BFL_API_KEY", "7655f1e8-10b5-49c6-af17-fa9f80ef8718")
 # Endpoint kept configurable in case BFL changes names/paths:
 KONTEXT_ENDPOINT = os.getenv("KONTEXT_ENDPOINT", "https://api.bfl.ai/v1/flux-kontext-pro")
+FLUX_PRO_ENDPOINT = os.getenv("FLUX_PRO_ENDPOINT", "https://api.bfl.ai/v1/flux-pro-1.1")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "magic-door-42")
 
 if not BOT_TOKEN:
@@ -57,6 +58,20 @@ async def _submit_kontext(prompt: str, input_image_b64: str) -> Dict[str, Any]:
     headers = {"x-key": BFL_API_KEY, "accept": "application/json", "content-type": "application/json"}
     async with httpx.AsyncClient(timeout=120) as cl:
         r = await cl.post(KONTEXT_ENDPOINT, headers=headers, json=payload)
+        r.raise_for_status()
+        return r.json()
+
+async def _submit_flux_pro(prompt: str) -> Dict[str, Any]:
+    """Submit text-to-image generation job to Flux Pro API"""
+    payload = {
+        "prompt": prompt,
+        "aspect_ratio": "1:1",  # Default to square images
+        "output_format": "jpeg",
+        "safety_tolerance": 5  # Less restrictive content filtering (0-6 scale)
+    }
+    headers = {"x-key": BFL_API_KEY, "accept": "application/json", "content-type": "application/json"}
+    async with httpx.AsyncClient(timeout=120) as cl:
+        r = await cl.post(FLUX_PRO_ENDPOINT, headers=headers, json=payload)
         r.raise_for_status()
         return r.json()
 
@@ -175,33 +190,39 @@ async def telegram_webhook(request: Request):
     if message.get("text", "").strip().lower() in ["/start", "/help"]:
         if chat_id:
             help_text = (
-                "🎨 *Flux Kontext Image Editor Bot*\n\n"
-                "Send me a photo with a caption describing the edit you want!\n\n"
-                "*Examples:*\n"
+                "🎨 *AI Image Bot - Flux Kontext & Pro*\n\n"
+                "📸 *Image Editing*: Send a photo with caption\n"
                 "• 'make the sky more dramatic'\n"
                 "• 'change hair color to blonde'\n"
-                "• 'add sunglasses'\n"
-                "• 'make it look vintage'\n\n"
-                "The bot will process your image and send back the edited version."
+                "• 'add sunglasses'\n\n"
+                "✨ *Image Generation*: Send just text\n"
+                "• 'a majestic mountain at sunset'\n"
+                "• 'a cute cat wearing a hat'\n"
+                "• 'cyberpunk city at night'\n\n"
+                "The bot will either edit your photo or generate a new image!"
             )
             await bot.send_message(chat_id, help_text, parse_mode="Markdown")
         return {"ok": True}
     
-    # Ensure we only handle messages with photos
+    # Check if message has photos or just text
     photos = message.get("photo") or []
     caption = (message.get("caption") or "").strip()
+    text_only = (message.get("text") or "").strip()
     
-    if not photos:
+    # Route 1: Photo with caption = Image Editing (Flux Kontext)
+    if photos and caption:
         if chat_id:
-            await bot.send_message(
-                chat_id, 
-                "📸 Send me a *photo* with your editing instructions in the *caption*!\n\n"
-                "Example: Send a photo with caption 'make the background more colorful'", 
-                parse_mode="Markdown"
-            )
+            return await _handle_image_editing(chat_id, photos, caption)
         return {"ok": True}
     
-    if not caption:
+    # Route 2: Just text = Image Generation (Flux Pro)
+    elif text_only and not photos:
+        if chat_id:
+            return await _handle_image_generation(chat_id, text_only)
+        return {"ok": True}
+    
+    # Route 3: Photo without caption
+    elif photos and not caption:
         if chat_id:
             await bot.send_message(
                 chat_id,
@@ -210,6 +231,22 @@ async def telegram_webhook(request: Request):
                 parse_mode="Markdown"
             )
         return {"ok": True}
+    
+    # Route 4: No content
+    else:
+        if chat_id:
+            await bot.send_message(
+                chat_id, 
+                "🤖 Send me:\n\n"
+                "📸 *Photo + Caption* = Edit your image\n"
+                "✨ *Text Only* = Generate new image\n\n"
+                "Try: 'a beautiful sunset over mountains'", 
+                parse_mode="Markdown"
+            )
+        return {"ok": True}
+
+async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dict[str, Any]:
+    """Handle image editing with Flux Kontext"""
     
     # Send processing message
     processing_msg = None
@@ -238,7 +275,7 @@ async def telegram_webhook(request: Request):
     # Submit job to Kontext
     try:
         job = await _submit_kontext(caption, img_b64)
-        print(f"API Response: {job}")  # Debug logging
+        print(f"Kontext API Response: {job}")  # Debug logging
         
         # BFL API returns 'id' and 'polling_url'
         request_id = job.get("id")
@@ -256,7 +293,7 @@ async def telegram_webhook(request: Request):
             
     except Exception as e:
         error_msg = str(e)
-        print(f"API Error: {error_msg}")  # Debug logging
+        print(f"Kontext API Error: {error_msg}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
                 text=f"❌ Kontext API error: {error_msg}",
@@ -265,6 +302,56 @@ async def telegram_webhook(request: Request):
             )
         return {"ok": False, "error": error_msg}
     
+    # Poll for result and handle response
+    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, caption, "edit")
+
+async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
+    """Handle text-to-image generation with Flux Pro"""
+    # Send processing message
+    processing_msg = None
+    if chat_id:
+        processing_msg = await bot.send_message(
+            chat_id, 
+            "✨ Generating new image with Flux Pro...\n"
+            f"Prompt: _{prompt}_", 
+            parse_mode="Markdown"
+        )
+    
+    # Submit job to Flux Pro
+    try:
+        job = await _submit_flux_pro(prompt)
+        print(f"Flux Pro API Response: {job}")  # Debug logging
+        
+        # BFL API returns 'id' and 'polling_url'
+        request_id = job.get("id")
+        polling_url = job.get("polling_url")
+        
+        if not polling_url or not request_id:
+            raise RuntimeError(f"Missing required fields in API response: {json.dumps(job)[:400]}")
+        
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text="⏳ Request submitted to Flux Pro. Generating your image...",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+            
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Flux Pro API Error: {error_msg}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Flux Pro API error: {error_msg}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": error_msg}
+    
+    # Poll for result and handle response
+    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, prompt, "generate")
+
+async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, request_id: str, user_prompt: str, action_type: str) -> Dict[str, Any]:
+    """Handle API result polling and response for both editing and generation"""
     # Poll for result
     result = await _poll_result(polling_url, request_id)
     
@@ -284,7 +371,7 @@ async def telegram_webhook(request: Request):
         print(f"Content moderated: {reasons}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                text="🔒 Your image was flagged by the content filter.\n\nTry with a different image or less explicit editing request. The AI safety system is quite sensitive.",
+                text="🔒 Your request was flagged by the content filter.\n\nTry with a different prompt. The AI safety system is quite sensitive.",
                 chat_id=chat_id,
                 message_id=processing_msg.message_id
             )
@@ -308,7 +395,7 @@ async def telegram_webhook(request: Request):
         print(f"No image URL found. Result data: {result_data}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                text="❌ No image URL returned from Kontext API.",
+                text="❌ No image URL returned from API.",
                 chat_id=chat_id,
                 message_id=processing_msg.message_id
             )
@@ -334,10 +421,18 @@ async def telegram_webhook(request: Request):
         except:
             pass  # Message might already be deleted
         
+        # Different captions for editing vs generation
+        if action_type == "edit":
+            caption_text = f"✅ *Edit completed!*\n\nPrompt: _{user_prompt}_"
+            filename = "edited_image.jpg"
+        else:
+            caption_text = f"✨ *Image generated!*\n\nPrompt: _{user_prompt}_"
+            filename = "generated_image.jpg"
+        
         await bot.send_photo(
             chat_id, 
-            BufferedInputFile(image_bytes, filename="edited_image.png"),
-            caption=f"✅ *Edit completed!*\n\nPrompt: _{caption}_",
+            BufferedInputFile(image_bytes, filename=filename),
+            caption=caption_text,
             parse_mode="Markdown"
         )
     
