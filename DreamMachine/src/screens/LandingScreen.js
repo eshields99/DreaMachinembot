@@ -8,8 +8,10 @@ import {
   ScrollView,
   Alert,
   StatusBar,
+  Linking,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import ApiService from '../services/api';
 
 export default function LandingScreen({ navigation }) {
   const [isLoading, setIsLoading] = useState(false);
@@ -17,13 +19,48 @@ export default function LandingScreen({ navigation }) {
   const handleGetStarted = async () => {
     setIsLoading(true);
     try {
-      // Simulate login - replace with actual authentication
-      setTimeout(() => {
+      // Check if user is already authenticated
+      const user = await ApiService.getCurrentUser();
+      if (user) {
         navigation.navigate('Dashboard');
         setIsLoading(false);
-      }, 1000);
+        return;
+      }
+      
+      // Redirect to web authentication
+      const loginUrl = ApiService.getLoginUrl();
+      await Linking.openURL(loginUrl);
+      
+      Alert.alert(
+        'Authentication',
+        'Please complete sign-in in your browser, then return to the app.',
+        [
+          {
+            text: 'I\'ve signed in',
+            onPress: async () => {
+              try {
+                const userData = await ApiService.getCurrentUser();
+                if (userData) {
+                  navigation.navigate('Dashboard');
+                } else {
+                  Alert.alert('Error', 'Please complete sign-in and try again.');
+                }
+              } catch (error) {
+                Alert.alert('Error', 'Authentication failed. Please try again.');
+              }
+              setIsLoading(false);
+            }
+          },
+          {
+            text: 'Cancel',
+            onPress: () => setIsLoading(false),
+            style: 'cancel'
+          }
+        ]
+      );
     } catch (error) {
-      Alert.alert('Error', 'Failed to sign in. Please try again.');
+      console.error('Authentication error:', error);
+      Alert.alert('Error', 'Failed to start sign-in process. Please try again.');
       setIsLoading(false);
     }
   };

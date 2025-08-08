@@ -9,46 +9,58 @@ import {
   Alert,
   StatusBar,
   Linking,
+  RefreshControl,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import ApiService from '../services/api';
 
 export default function DashboardScreen({ navigation }) {
   const [artworks, setArtworks] = useState([]);
+  const [user, setUser] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
-  
-  // Mock user data
-  const user = {
-    id: 'demo_user_123',
-    email: 'demo@dreamachine.app',
-    firstName: 'Dream',
-    lastName: 'User',
-    subscriptionStatus: 'free',
-    freeGenerationsUsed: 2,
-  };
+  const [refreshing, setRefreshing] = useState(false);
 
   const isPro = user?.subscriptionStatus === 'active';
   const generationsUsed = user?.freeGenerationsUsed || 0;
   const generationsLeft = Math.max(0, 5 - generationsUsed);
 
+  const loadUserData = async () => {
+    try {
+      const userData = await ApiService.getCurrentUser();
+      setUser(userData);
+    } catch (error) {
+      console.error('Failed to load user:', error);
+      // If user not authenticated, redirect to landing
+      if (error.message.includes('401')) {
+        navigation.navigate('Landing');
+      }
+    }
+  };
+
+  const loadArtworks = async () => {
+    try {
+      const artworkData = await ApiService.getUserArtworks();
+      setArtworks(artworkData || []);
+    } catch (error) {
+      console.error('Failed to load artworks:', error);
+      Alert.alert('Error', 'Failed to load your artworks. Please try again.');
+    }
+  };
+
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await Promise.all([loadUserData(), loadArtworks()]);
+    setRefreshing(false);
+  };
+
   useEffect(() => {
-    // Simulate loading artworks
-    setTimeout(() => {
-      setArtworks([
-        {
-          id: '1',
-          prompt: 'A futuristic city at sunset',
-          type: 'generated',
-          createdAt: '2025-01-08T10:00:00Z'
-        },
-        {
-          id: '2', 
-          prompt: 'Abstract digital art with vibrant colors',
-          type: 'edited',
-          createdAt: '2025-01-08T09:00:00Z'
-        }
-      ]);
+    const loadData = async () => {
+      setIsLoading(true);
+      await Promise.all([loadUserData(), loadArtworks()]);
       setIsLoading(false);
-    }, 1000);
+    };
+    
+    loadData();
   }, []);
 
   const handleLogout = () => {
@@ -57,13 +69,26 @@ export default function DashboardScreen({ navigation }) {
       'Are you sure you want to logout?',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Logout', style: 'destructive', onPress: () => navigation.navigate('Landing') }
+        { 
+          text: 'Logout', 
+          style: 'destructive', 
+          onPress: async () => {
+            try {
+              // Open logout URL in browser to clear session
+              await Linking.openURL(ApiService.getLogoutUrl());
+              navigation.navigate('Landing');
+            } catch (error) {
+              console.error('Logout error:', error);
+              navigation.navigate('Landing'); // Fallback
+            }
+          }
+        }
       ]
     );
   };
 
   const handleOpenTelegramBot = () => {
-    const telegramUrl = 'https://t.me/your_bot_username';
+    const telegramUrl = 'https://t.me/Dreamachinetestbot';
     Linking.openURL(telegramUrl).catch(() => {
       Alert.alert('Error', 'Could not open Telegram bot. Please try again.');
     });
@@ -132,7 +157,18 @@ export default function DashboardScreen({ navigation }) {
         </View>
       </View>
 
-      <ScrollView style={styles.content} contentContainerStyle={styles.scrollContainer}>
+      <ScrollView 
+        style={styles.content} 
+        contentContainerStyle={styles.scrollContainer}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#6366f1"
+            colors={['#6366f1']}
+          />
+        }
+      >
         {/* Create New Art Section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Create New Art</Text>
