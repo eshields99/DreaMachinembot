@@ -33,10 +33,6 @@ args = "Dream Machine Server"
 task = "workflow.run"
 args = "Dream Machine"
 
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Dream Machine Web"
-
 [[workflows.workflow]]
 name = "Telegram Bot Server"
 author = "agent"
@@ -55,6 +51,9 @@ task = "shell.exec"
 args = "node app-server.js"
 waitForPort = 3000
 
+[workflows.workflow.metadata]
+outputType = "webview"
+
 [[workflows.workflow]]
 name = "Dream Machine Web App"
 author = "agent"
@@ -64,9 +63,6 @@ task = "shell.exec"
 args = "node app-server.js"
 waitForPort = 5000
 
-[workflows.workflow.metadata]
-outputType = "webview"
-
 [[workflows.workflow]]
 name = "Dream Machine Server"
 author = "agent"
@@ -75,9 +71,6 @@ author = "agent"
 task = "shell.exec"
 args = "node -e \"require('./app-server.js'); setInterval(() => {}, 1000)\""
 waitForPort = 5000
-
-[workflows.workflow.metadata]
-outputType = "webview"
 
 [[workflows.workflow]]
 name = "Dream Machine"
@@ -91,17 +84,9 @@ waitForPort = 3000
 [workflows.workflow.metadata]
 outputType = "webview"
 
-[[workflows.workflow]]
-name = "Dream Machine Web"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "PORT=8080 node app-server.js"
-waitForPort = 8080
-
-[workflows.workflow.metadata]
-outputType = "webview"
+[[ports]]
+localPort = 3000
+externalPort = 3000
 
 [[ports]]
 localPort = 5000
