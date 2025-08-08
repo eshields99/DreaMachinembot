@@ -12,11 +12,22 @@
 
 ## IMMEDIATE FIX NEEDED:
 
-### 1. CRITICAL: Set up API Authentication First
-1. Click the "here" link in that blue message on your screen
-2. It will take you to get your API v2 authentication key
-3. You may need to enable API v2 outbound authentication
-4. Make sure your API key has the right permissions for messaging
+### 1. CRITICAL: Check API Key Permissions
+You have an active API key, but it might not have messaging permissions enabled.
+
+**On your current API Keys screen:**
+1. Click the **pencil/edit icon** next to your active API key
+2. Look for **Permissions** or **Scopes** settings
+3. Make sure these are enabled:
+   - ✅ **Messaging** (or SMS/MMS)
+   - ✅ **Send Messages**
+   - ✅ **Receive Messages**
+4. Save the changes
+
+**Alternative: Create new API key**
+1. Click **"Create API Key"** button
+2. When creating it, make sure to enable **Messaging permissions**
+3. Copy the new key and update your TELNYX_API_KEY secret here
 
 ### 2. Check These Checkboxes
 In your current screen, make sure you check:
