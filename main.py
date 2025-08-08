@@ -127,6 +127,9 @@ async def set_webhook(request: Request):
         return JSONResponse({"error": str(e)}, status_code=500)
 
 # Telegram webhook endpoint
+# Keep track of processed messages to prevent duplicates
+processed_messages = set()
+
 @app.post(f"/webhook/{WEBHOOK_SECRET}")
 async def telegram_webhook(request: Request):
     """Handle incoming Telegram webhook updates"""
@@ -138,6 +141,16 @@ async def telegram_webhook(request: Request):
     message = update.get("message") or {}
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
+    message_id = message.get("message_id")
+    
+    # Prevent processing duplicate messages
+    if message_id and message_id in processed_messages:
+        return {"ok": True}
+    if message_id:
+        processed_messages.add(message_id)
+        # Keep only last 1000 message IDs to prevent memory bloat
+        if len(processed_messages) > 1000:
+            processed_messages.clear()
     
     # Handle start command
     if message.get("text", "").strip().lower() in ["/start", "/help"]:
@@ -197,9 +210,9 @@ async def telegram_webhook(request: Request):
     except Exception as e:
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                f"❌ Could not download your image: {e}",
-                chat_id,
-                processing_msg.message_id
+                text=f"❌ Could not download your image: {e}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
             )
         return {"ok": False, "error": str(e)}
     
@@ -212,17 +225,17 @@ async def telegram_webhook(request: Request):
         
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                "⏳ Image submitted to Flux Kontext. Waiting for results...",
-                chat_id,
-                processing_msg.message_id
+                text="⏳ Image submitted to Flux Kontext. Waiting for results...",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
             )
             
     except Exception as e:
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                f"❌ Kontext API error: {e}",
-                chat_id,
-                processing_msg.message_id
+                text=f"❌ Kontext API error: {e}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
             )
         return {"ok": False, "error": str(e)}
     
@@ -233,18 +246,18 @@ async def telegram_webhook(request: Request):
         error_msg = result.get("error", "Unknown error")
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                f"❌ Processing failed: {error_msg}\n\nTry a different prompt or image.",
-                chat_id,
-                processing_msg.message_id
+                text=f"❌ Processing failed: {error_msg}\n\nTry a different prompt or image.",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
             )
         return {"ok": True}
     
     if result.get("status") != "succeeded":
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                "⏰ Request timed out. The API might be busy.\n\nPlease try again in a few minutes.",
-                chat_id,
-                processing_msg.message_id
+                text="⏰ Request timed out. The API might be busy.\n\nPlease try again in a few minutes.",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
             )
         return {"ok": True}
     
@@ -256,9 +269,9 @@ async def telegram_webhook(request: Request):
         except Exception as e:
             if chat_id and processing_msg:
                 await bot.edit_message_text(
-                    f"❌ Could not download result: {e}",
-                    chat_id,
-                    processing_msg.message_id
+                    text=f"❌ Could not download result: {e}",
+                    chat_id=chat_id,
+                    message_id=processing_msg.message_id
                 )
             return {"ok": False, "error": str(e)}
     else:
@@ -266,9 +279,9 @@ async def telegram_webhook(request: Request):
         if not b64:
             if chat_id and processing_msg:
                 await bot.edit_message_text(
-                    "❌ No image data returned from Kontext API.",
-                    chat_id,
-                    processing_msg.message_id
+                    text="❌ No image data returned from Kontext API.",
+                    chat_id=chat_id,
+                    message_id=processing_msg.message_id
                 )
             return {"ok": False, "error": "No image data"}
         image_bytes = base64.b64decode(b64)
