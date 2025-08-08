@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Machine - AI Art Generator</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#000000',
+                        surface: '#111111',
+                        'surface-2': '#1a1a1a',
+                        primary: '#6366f1',
+                        'primary-hover': '#5855eb',
+                        accent: '#8b5cf6',
+                        text: '#ffffff',
+                        'text-muted': '#a1a1aa',
+                        border: '#27272a',
+                    },
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'San Francisco', 'Helvetica Neue', 'Roboto', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'San Francisco', 'Helvetica Neue', Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: #000000;
+            color: #ffffff;
+        }
+        .gradient-text {
+            background: linear-gradient(45deg, #6366f1, #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .gradient-bg {
+            background: linear-gradient(45deg, #6366f1, #8b5cf6);
+        }
+        .animate-spin {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-black text-white">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Simple fetch wrapper
+        const apiRequest = async (method, endpoint, data) => {
+            const response = await fetch(endpoint, {
+                method,
+                headers: { "Content-Type": "application/json" },
+                body: data ? JSON.stringify(data) : undefined,
+            });
+            
+            if (!response.ok) {
+                const error = await response.text();
+                throw new Error(`${response.status}: ${error}`);
+            }
+            
+            return response.json();
+        };
+
+        // Auth hook
+        const useAuth = () => {
+            const [user, setUser] = useState(null);
+            const [isLoading, setIsLoading] = useState(true);
+
+            useEffect(() => {
+                apiRequest('GET', '/api/auth/user')
+                    .then(setUser)
+                    .catch(() => setUser(null))
+                    .finally(() => setIsLoading(false));
+            }, []);
+
+            return {
+                user,
+                isLoading,
+                isAuthenticated: !!user,
+            };
+        };
+
+        // Landing Page Component
+        const Landing = () => {
+            const [isLoading, setIsLoading] = useState(false);
+
+            const handleGetStarted = () => {
+                window.location.href = '/api/login';
+            };
+
+            return React.createElement('div', {className: 'min-h-screen bg-gradient-to-b from-black to-gray-900'},
+                React.createElement('header', {className: 'px-6 py-4'},
+                    React.createElement('div', {className: 'flex items-center justify-between max-w-6xl mx-auto'},
+                        React.createElement('div', {className: 'flex items-center space-x-2'},
+                            React.createElement('div', {className: 'w-8 h-8 gradient-bg rounded-lg flex items-center justify-center'},
+                                React.createElement('span', {className: 'text-white font-bold text-sm'}, '✨')
+                            ),
+                            React.createElement('span', {className: 'text-xl font-semibold text-white'}, 'Dream Machine')
+                        ),
+                        React.createElement('button', {
+                            onClick: handleGetStarted,
+                            className: 'px-4 py-2 text-sm font-medium text-white bg-gray-800 border border-gray-700 rounded-lg hover:bg-gray-700 transition-colors'
+                        }, 'Sign In')
+                    )
+                ),
+                React.createElement('section', {className: 'px-6 py-20'},
+                    React.createElement('div', {className: 'max-w-4xl mx-auto text-center'},
+                        React.createElement('h1', {className: 'text-5xl md:text-6xl font-bold text-white mb-6'},
+                            'Create Amazing',
+                            React.createElement('span', {className: 'block gradient-text'}, 'AI Art')
+                        ),
+                        React.createElement('p', {className: 'text-xl text-gray-400 mb-8 max-w-2xl mx-auto'},
+                            'Transform your ideas into stunning artwork with the power of AI. Get 5 free generations, then unlock unlimited creativity.'
+                        ),
+                        React.createElement('div', {className: 'flex flex-col sm:flex-row gap-4 justify-center items-center'},
+                            React.createElement('button', {
+                                onClick: handleGetStarted,
+                                disabled: isLoading,
+                                className: 'px-8 py-4 gradient-bg text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 min-w-[200px]'
+                            }, isLoading ? 'Loading...' : 'Get Started Free'),
+                            React.createElement('div', {className: 'text-sm text-gray-400'}, '5 free generations • No credit card required')
+                        )
+                    )
+                ),
+                React.createElement('section', {className: 'px-6 py-16'},
+                    React.createElement('div', {className: 'max-w-6xl mx-auto'},
+                        React.createElement('h2', {className: 'text-3xl font-bold text-center text-white mb-12'}, 'How It Works'),
+                        React.createElement('div', {className: 'grid md:grid-cols-3 gap-8'},
+                            React.createElement('div', {className: 'text-center'},
+                                React.createElement('div', {className: 'w-16 h-16 gradient-bg rounded-2xl flex items-center justify-center mx-auto mb-4'},
+                                    React.createElement('span', {className: 'text-2xl'}, '💭')
+                                ),
+                                React.createElement('h3', {className: 'text-xl font-semibold text-white mb-2'}, 'Describe Your Vision'),
+                                React.createElement('p', {className: 'text-gray-400'}, 'Simply describe what you want to create or upload an image to edit')
+                            ),
+                            React.createElement('div', {className: 'text-center'},
+                                React.createElement('div', {className: 'w-16 h-16 gradient-bg rounded-2xl flex items-center justify-center mx-auto mb-4'},
+                                    React.createElement('span', {className: 'text-2xl'}, '🎨')
+                                ),
+                                React.createElement('h3', {className: 'text-xl font-semibold text-white mb-2'}, 'AI Creates Magic'),
+                                React.createElement('p', {className: 'text-gray-400'}, 'Our advanced AI transforms your ideas into stunning artwork in seconds')
+                            ),
+                            React.createElement('div', {className: 'text-center'},
+                                React.createElement('div', {className: 'w-16 h-16 gradient-bg rounded-2xl flex items-center justify-center mx-auto mb-4'},
+                                    React.createElement('span', {className: 'text-2xl'}, '📱')
+                                ),
+                                React.createElement('h3', {className: 'text-xl font-semibold text-white mb-2'}, 'Save & Share'),
+                                React.createElement('p', {className: 'text-gray-400'}, 'Download your creations and share them with the world')
+                            )
+                        )
+                    )
+                )
+            );
+        };
+
+        // Dashboard Component
+        const Dashboard = ({ user }) => {
+            const [artworks, setArtworks] = useState([]);
+            const [selectedArtwork, setSelectedArtwork] = useState(null);
+            const [isLoading, setIsLoading] = useState(true);
+
+            useEffect(() => {
+                apiRequest('GET', '/api/user/artworks')
+                    .then(setArtworks)
+                    .catch(console.error)
+                    .finally(() => setIsLoading(false));
+            }, []);
+
+            const isPro = user?.subscriptionStatus === 'active';
+            const generationsUsed = user?.freeGenerationsUsed || 0;
+            const generationsLeft = Math.max(0, 5 - generationsUsed);
+
+            const handleLogout = () => {
+                window.location.href = '/api/logout';
+            };
+
+            return React.createElement('div', {className: 'min-h-screen bg-black'},
+                React.createElement('header', {className: 'bg-gray-900 border-b border-gray-800'},
+                    React.createElement('div', {className: 'max-w-7xl mx-auto px-6 py-4'},
+                        React.createElement('div', {className: 'flex items-center justify-between'},
+                            React.createElement('div', {className: 'flex items-center space-x-3'},
+                                React.createElement('div', {className: 'w-8 h-8 gradient-bg rounded-lg flex items-center justify-center'},
+                                    React.createElement('span', {className: 'text-white font-bold text-sm'}, '✨')
+                                ),
+                                React.createElement('h1', {className: 'text-xl font-bold text-white'}, 'Dream Machine')
+                            ),
+                            React.createElement('div', {className: 'flex items-center space-x-4'},
+                                !isPro && React.createElement('div', {className: 'flex items-center space-x-2'},
+                                    React.createElement('span', {className: 'text-sm text-gray-400'}, `${generationsLeft} free generations left`),
+                                    React.createElement('button', {
+                                        onClick: () => alert('Upgrade feature coming soon!'),
+                                        className: 'px-4 py-2 gradient-bg text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity'
+                                    }, 'Upgrade')
+                                ),
+                                isPro && React.createElement('div', {className: 'flex items-center space-x-2'},
+                                    React.createElement('span', {className: 'px-3 py-1 gradient-bg text-white text-xs font-medium rounded-full'}, 'PRO'),
+                                    React.createElement('span', {className: 'text-sm text-gray-400'}, 'Unlimited')
+                                ),
+                                React.createElement('div', {className: 'flex items-center space-x-3'},
+                                    user?.profileImageUrl && React.createElement('img', {
+                                        src: user.profileImageUrl,
+                                        alt: 'Profile',
+                                        className: 'w-8 h-8 rounded-full'
+                                    }),
+                                    React.createElement('span', {className: 'text-sm text-white'}, user?.firstName || user?.email || 'User'),
+                                    React.createElement('button', {
+                                        onClick: handleLogout,
+                                        className: 'px-3 py-1 text-xs text-gray-400 hover:text-white transition-colors'
+                                    }, 'Logout')
+                                )
+                            )
+                        )
+                    )
+                ),
+                React.createElement('main', {className: 'max-w-7xl mx-auto px-6 py-8'},
+                    React.createElement('div', {className: 'mb-8'},
+                        React.createElement('h2', {className: 'text-2xl font-bold text-white mb-4'}, 'Create New Art'),
+                        React.createElement('div', {className: 'bg-gray-900 border border-gray-800 rounded-xl p-6'},
+                            React.createElement('p', {className: 'text-gray-400 mb-4'}, 
+                                'To create new artwork, use our Telegram bot. Send a text prompt to generate new images, or send a photo with a caption to edit existing images.'
+                            ),
+                            React.createElement('div', {className: 'flex items-center space-x-4'},
+                                React.createElement('a', {
+                                    href: 'https://t.me/your_bot_username',
+                                    target: '_blank',
+                                    rel: 'noopener noreferrer',
+                                    className: 'px-6 py-3 gradient-bg text-white font-medium rounded-lg hover:opacity-90 transition-opacity'
+                                }, 'Open Telegram Bot'),
+                                React.createElement('div', {className: 'text-sm text-gray-400'}, 'All your creations will appear here automatically')
+                            )
+                        )
+                    ),
+                    React.createElement('div', {className: 'mb-8'},
+                        React.createElement('div', {className: 'flex items-center justify-between mb-6'},
+                            React.createElement('h2', {className: 'text-2xl font-bold text-white'}, 'Your Gallery'),
+                            React.createElement('div', {className: 'text-sm text-gray-400'}, `${artworks.length} ${artworks.length === 1 ? 'artwork' : 'artworks'}`)
+                        ),
+                        isLoading ? React.createElement('div', {className: 'flex items-center justify-center py-12'},
+                            React.createElement('div', {className: 'w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin'})
+                        ) : artworks.length === 0 ? React.createElement('div', {className: 'bg-gray-900 border border-gray-800 rounded-xl p-12 text-center'},
+                            React.createElement('div', {className: 'w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4'},
+                                React.createElement('span', {className: 'text-2xl'}, '🎨')
+                            ),
+                            React.createElement('h3', {className: 'text-xl font-semibold text-white mb-2'}, 'No artwork yet'),
+                            React.createElement('p', {className: 'text-gray-400 mb-6'}, 'Start creating amazing AI art with our Telegram bot'),
+                            React.createElement('a', {
+                                href: 'https://t.me/your_bot_username',
+                                target: '_blank',
+                                rel: 'noopener noreferrer',
+                                className: 'inline-flex px-6 py-3 gradient-bg text-white font-medium rounded-lg hover:opacity-90 transition-opacity'
+                            }, 'Get Started')
+                        ) : React.createElement('div', {className: 'text-gray-400'}, 'Gallery feature coming soon!')
+                    )
+                )
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            const { isAuthenticated, isLoading, user } = useAuth();
+
+            if (isLoading) {
+                return React.createElement('div', {className: 'min-h-screen bg-black flex items-center justify-center'},
+                    React.createElement('div', {className: 'w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin'})
+                );
+            }
+
+            return React.createElement('div', {className: 'min-h-screen bg-black'},
+                !isAuthenticated ? React.createElement(Landing) : React.createElement(Dashboard, {user})
+            );
+        };
+
+        // Render the app
+        ReactDOM.render(React.createElement(App), document.getElementById('root'));
+    </script>
+</body>
+</html>

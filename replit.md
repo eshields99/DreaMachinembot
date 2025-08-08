@@ -12,6 +12,10 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
 - Improved error handling and user feedback messages
 - Updated bot description and capabilities documentation
 - Added reply-to-edit feature: users can reply to generated images with edit prompts
+- Created Dream Machine web application with dark iOS-style interface
+- Implemented user authentication and subscription management with Stripe
+- Built PostgreSQL database with user profiles and artwork gallery
+- Added beautiful landing page and dashboard for managing AI art collections
 
 # User Preferences
 
