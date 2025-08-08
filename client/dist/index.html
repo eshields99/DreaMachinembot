@@ -2,8 +2,30 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
     <title>Dream Machine - AI Art Generator</title>
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- iOS Safari Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Dream Machine">
+    <meta name="theme-color" content="#6366f1">
+    
+    <!-- App Icons -->
+    <link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgdmlld0JveD0iMCAwIDE5MiAxOTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxOTIiIGhlaWdodD0iMTkyIiBmaWxsPSIjNjM2NmYxIiByeD0iMzIiLz4KPHRleHQgeD0iOTYiIHk9IjExNiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNzIiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7inKg8L3RleHQ+Cjwvc3ZnPgo=">
+    <link rel="icon" type="image/png" sizes="192x192" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTkyIiBoZWlnaHQ9IjE5MiIgdmlld0JveD0iMCAwIDE5MiAxOTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIxOTIiIGhlaWdodD0iMTkyIiBmaWxsPSIjNjM2NmYxIiByeD0iMzIiLz4KPHRleHQgeD0iOTYiIHk9IjExNiIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iNzIiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj7inKg8L3RleHQ+Cjwvc3ZnPgo=">
+    
+    <!-- Splash Screen for iOS -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-startup-image" href="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMzkwIiBoZWlnaHQ9Ijg0NCIgdmlld0JveD0iMCAwIDM5MCA4NDQiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CjxyZWN0IHdpZHRoPSIzOTAiIGhlaWdodD0iODQ0IiBmaWxsPSIjMDAwMDAwIi8+Cjx0ZXh0IHg9IjE5NSIgeT0iNDIyIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSI2NCIgZmlsbD0iIzYzNjZmMSIgdGV4dC1hbmNob3I9Im1pZGRsZSI+4pyoPC90ZXh0Pgo8dGV4dCB4PSIxOTUiIHk9IjUwMCIgZm9udC1mYW1pbHk9InNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjQiIGZpbGw9IndoaXRlIiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5EcmVhbSBNYWNoaW5lPC90ZXh0Pgo8L3N2Zz4K" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3)">
+    
+    <!-- Preconnect for performance -->
+    <link rel="preconnect" href="https://unpkg.com">
+    <link rel="preconnect" href="https://js.stripe.com">
+    <link rel="preconnect" href="https://cdn.tailwindcss.com">
     <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
     <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -39,6 +61,29 @@
             padding: 0;
             background: #000000;
             color: #ffffff;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            touch-action: manipulation;
+            overscroll-behavior: none;
+        }
+        
+        /* iOS Safari bottom bar safe area */
+        .safe-area-bottom {
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        
+        /* Remove iOS highlights and selections */
+        * {
+            -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        
+        /* Allow text selection for input fields */
+        input, textarea {
+            -webkit-user-select: text;
+            user-select: text;
         }
         .gradient-text {
             background: linear-gradient(45deg, #6366f1, #8b5cf6);
@@ -99,6 +144,38 @@
             };
         };
 
+        // Install button component for PWA
+        const InstallButton = () => {
+            const [showInstall, setShowInstall] = useState(false);
+            
+            useEffect(() => {
+                const handleInstallPrompt = (e) => {
+                    e.preventDefault();
+                    window.deferredPrompt = e;
+                    setShowInstall(true);
+                };
+                
+                window.addEventListener('beforeinstallprompt', handleInstallPrompt);
+                return () => window.removeEventListener('beforeinstallprompt', handleInstallPrompt);
+            }, []);
+            
+            const handleInstall = async () => {
+                if (window.deferredPrompt) {
+                    window.deferredPrompt.prompt();
+                    const { outcome } = await window.deferredPrompt.userChoice;
+                    window.deferredPrompt = null;
+                    setShowInstall(false);
+                }
+            };
+            
+            if (!showInstall) return null;
+            
+            return React.createElement('button', {
+                onClick: handleInstall,
+                className: 'fixed bottom-4 right-4 z-50 px-4 py-2 bg-gradient-to-r from-primary to-accent text-white text-sm font-medium rounded-full shadow-lg hover:opacity-90 transition-opacity'
+            }, '📱 Install App');
+        };
+        
         // Landing Page Component
         const Landing = () => {
             const [isLoading, setIsLoading] = useState(false);
@@ -107,14 +184,15 @@
                 window.location.href = '/api/login';
             };
 
-            return React.createElement('div', {className: 'min-h-screen bg-gradient-to-b from-black to-gray-900'},
-                React.createElement('header', {className: 'px-6 py-4'},
+            return React.createElement('div', {className: 'min-h-screen bg-gradient-to-b from-black to-gray-900 safe-area-bottom'},
+                React.createElement(InstallButton),
+                React.createElement('header', {className: 'px-4 py-6 sm:px-6'},
                     React.createElement('div', {className: 'flex items-center justify-between max-w-6xl mx-auto'},
                         React.createElement('div', {className: 'flex items-center space-x-2'},
-                            React.createElement('div', {className: 'w-8 h-8 gradient-bg rounded-lg flex items-center justify-center'},
-                                React.createElement('span', {className: 'text-white font-bold text-sm'}, '✨')
+                            React.createElement('div', {className: 'w-10 h-10 gradient-bg rounded-xl flex items-center justify-center shadow-lg'},
+                                React.createElement('span', {className: 'text-white font-bold text-lg'}, '✨')
                             ),
-                            React.createElement('span', {className: 'text-xl font-semibold text-white'}, 'Dream Machine')
+                            React.createElement('span', {className: 'text-xl font-bold text-white tracking-tight'}, 'Dream Machine')
                         ),
                         React.createElement('button', {
                             onClick: handleGetStarted,
@@ -122,29 +200,29 @@
                         }, 'Sign In')
                     )
                 ),
-                React.createElement('section', {className: 'px-6 py-20'},
+                React.createElement('section', {className: 'px-4 py-12 sm:px-6 sm:py-20'},
                     React.createElement('div', {className: 'max-w-4xl mx-auto text-center'},
-                        React.createElement('h1', {className: 'text-5xl md:text-6xl font-bold text-white mb-6'},
+                        React.createElement('h1', {className: 'text-4xl sm:text-5xl md:text-6xl font-bold text-white mb-6 leading-tight'},
                             'Create Amazing',
                             React.createElement('span', {className: 'block gradient-text'}, 'AI Art')
                         ),
-                        React.createElement('p', {className: 'text-xl text-gray-400 mb-8 max-w-2xl mx-auto'},
+                        React.createElement('p', {className: 'text-lg sm:text-xl text-gray-400 mb-8 max-w-2xl mx-auto leading-relaxed px-4'},
                             'Transform your ideas into stunning artwork with the power of AI. Get 5 free generations, then unlock unlimited creativity.'
                         ),
-                        React.createElement('div', {className: 'flex flex-col sm:flex-row gap-4 justify-center items-center'},
+                        React.createElement('div', {className: 'flex flex-col gap-4 justify-center items-center max-w-sm mx-auto'},
                             React.createElement('button', {
                                 onClick: handleGetStarted,
                                 disabled: isLoading,
-                                className: 'px-8 py-4 gradient-bg text-white font-semibold rounded-xl hover:opacity-90 transition-opacity disabled:opacity-50 min-w-[200px]'
+                                className: 'w-full px-8 py-4 gradient-bg text-white font-semibold rounded-2xl hover:opacity-90 transition-all duration-200 disabled:opacity-50 shadow-lg active:scale-95 text-lg'
                             }, isLoading ? 'Loading...' : 'Get Started Free'),
-                            React.createElement('div', {className: 'text-sm text-gray-400'}, '5 free generations • No credit card required')
+                            React.createElement('div', {className: 'text-sm text-gray-400 text-center'}, '5 free generations • No credit card required')
                         )
                     )
                 ),
-                React.createElement('section', {className: 'px-6 py-16'},
+                React.createElement('section', {className: 'px-4 py-12 sm:px-6 sm:py-16'},
                     React.createElement('div', {className: 'max-w-6xl mx-auto'},
                         React.createElement('h2', {className: 'text-3xl font-bold text-center text-white mb-12'}, 'How It Works'),
-                        React.createElement('div', {className: 'grid md:grid-cols-3 gap-8'},
+                        React.createElement('div', {className: 'grid sm:grid-cols-3 gap-8'},
                             React.createElement('div', {className: 'text-center'},
                                 React.createElement('div', {className: 'w-16 h-16 gradient-bg rounded-2xl flex items-center justify-center mx-auto mb-4'},
                                     React.createElement('span', {className: 'text-2xl'}, '💭')
@@ -193,59 +271,60 @@
                 window.location.href = '/api/logout';
             };
 
-            return React.createElement('div', {className: 'min-h-screen bg-black'},
-                React.createElement('header', {className: 'bg-gray-900 border-b border-gray-800'},
-                    React.createElement('div', {className: 'max-w-7xl mx-auto px-6 py-4'},
+            return React.createElement('div', {className: 'min-h-screen bg-black safe-area-bottom'},
+                React.createElement(InstallButton),
+                React.createElement('header', {className: 'bg-gray-900 border-b border-gray-800 sticky top-0 z-40'},
+                    React.createElement('div', {className: 'max-w-7xl mx-auto px-4 py-4 sm:px-6'},
                         React.createElement('div', {className: 'flex items-center justify-between'},
                             React.createElement('div', {className: 'flex items-center space-x-3'},
-                                React.createElement('div', {className: 'w-8 h-8 gradient-bg rounded-lg flex items-center justify-center'},
-                                    React.createElement('span', {className: 'text-white font-bold text-sm'}, '✨')
+                                React.createElement('div', {className: 'w-10 h-10 gradient-bg rounded-xl flex items-center justify-center shadow-lg'},
+                                    React.createElement('span', {className: 'text-white font-bold text-lg'}, '✨')
                                 ),
-                                React.createElement('h1', {className: 'text-xl font-bold text-white'}, 'Dream Machine')
+                                React.createElement('h1', {className: 'text-xl font-bold text-white tracking-tight'}, 'Dream Machine')
                             ),
-                            React.createElement('div', {className: 'flex items-center space-x-4'},
-                                !isPro && React.createElement('div', {className: 'flex items-center space-x-2'},
-                                    React.createElement('span', {className: 'text-sm text-gray-400'}, `${generationsLeft} free generations left`),
+                            React.createElement('div', {className: 'flex items-center space-x-2 sm:space-x-4'},
+                                !isPro && React.createElement('div', {className: 'flex flex-col sm:flex-row items-end sm:items-center space-y-2 sm:space-y-0 sm:space-x-2'},
+                                    React.createElement('span', {className: 'text-xs sm:text-sm text-gray-400 whitespace-nowrap'}, `${generationsLeft} free left`),
                                     React.createElement('button', {
                                         onClick: () => alert('Upgrade feature coming soon!'),
-                                        className: 'px-4 py-2 gradient-bg text-white text-sm font-medium rounded-lg hover:opacity-90 transition-opacity'
+                                        className: 'px-3 py-1 sm:px-4 sm:py-2 gradient-bg text-white text-xs sm:text-sm font-medium rounded-lg hover:opacity-90 transition-all duration-200 active:scale-95 shadow-lg'
                                     }, 'Upgrade')
                                 ),
                                 isPro && React.createElement('div', {className: 'flex items-center space-x-2'},
                                     React.createElement('span', {className: 'px-3 py-1 gradient-bg text-white text-xs font-medium rounded-full'}, 'PRO'),
                                     React.createElement('span', {className: 'text-sm text-gray-400'}, 'Unlimited')
                                 ),
-                                React.createElement('div', {className: 'flex items-center space-x-3'},
+                                React.createElement('div', {className: 'flex items-center space-x-2 sm:space-x-3'},
                                     user?.profileImageUrl && React.createElement('img', {
                                         src: user.profileImageUrl,
                                         alt: 'Profile',
                                         className: 'w-8 h-8 rounded-full'
                                     }),
-                                    React.createElement('span', {className: 'text-sm text-white'}, user?.firstName || user?.email || 'User'),
+                                    React.createElement('span', {className: 'hidden sm:block text-sm text-white'}, user?.firstName || user?.email || 'User'),
                                     React.createElement('button', {
                                         onClick: handleLogout,
-                                        className: 'px-3 py-1 text-xs text-gray-400 hover:text-white transition-colors'
+                                        className: 'px-2 py-1 sm:px-3 sm:py-1 text-xs text-gray-400 hover:text-white transition-colors'
                                     }, 'Logout')
                                 )
                             )
                         )
                     )
                 ),
-                React.createElement('main', {className: 'max-w-7xl mx-auto px-6 py-8'},
+                React.createElement('main', {className: 'max-w-7xl mx-auto px-4 py-6 sm:px-6 sm:py-8'},
                     React.createElement('div', {className: 'mb-8'},
                         React.createElement('h2', {className: 'text-2xl font-bold text-white mb-4'}, 'Create New Art'),
-                        React.createElement('div', {className: 'bg-gray-900 border border-gray-800 rounded-xl p-6'},
+                        React.createElement('div', {className: 'bg-gray-900 border border-gray-800 rounded-2xl p-4 sm:p-6 shadow-lg'},
                             React.createElement('p', {className: 'text-gray-400 mb-4'}, 
                                 'To create new artwork, use our Telegram bot. Send a text prompt to generate new images, or send a photo with a caption to edit existing images.'
                             ),
-                            React.createElement('div', {className: 'flex items-center space-x-4'},
+                            React.createElement('div', {className: 'flex flex-col sm:flex-row items-center space-y-3 sm:space-y-0 sm:space-x-4'},
                                 React.createElement('a', {
                                     href: 'https://t.me/your_bot_username',
                                     target: '_blank',
                                     rel: 'noopener noreferrer',
-                                    className: 'px-6 py-3 gradient-bg text-white font-medium rounded-lg hover:opacity-90 transition-opacity'
+                                    className: 'w-full sm:w-auto px-6 py-3 gradient-bg text-white font-medium rounded-xl hover:opacity-90 transition-all duration-200 active:scale-95 shadow-lg text-center'
                                 }, 'Open Telegram Bot'),
-                                React.createElement('div', {className: 'text-sm text-gray-400'}, 'All your creations will appear here automatically')
+                                React.createElement('div', {className: 'text-xs sm:text-sm text-gray-400 text-center sm:text-left'}, 'All your creations will appear here automatically')
                             )
                         )
                     ),
@@ -256,7 +335,7 @@
                         ),
                         isLoading ? React.createElement('div', {className: 'flex items-center justify-center py-12'},
                             React.createElement('div', {className: 'w-8 h-8 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin'})
-                        ) : artworks.length === 0 ? React.createElement('div', {className: 'bg-gray-900 border border-gray-800 rounded-xl p-12 text-center'},
+                        ) : artworks.length === 0 ? React.createElement('div', {className: 'bg-gray-900 border border-gray-800 rounded-2xl p-8 sm:p-12 text-center shadow-lg'},
                             React.createElement('div', {className: 'w-16 h-16 bg-gray-800 rounded-full flex items-center justify-center mx-auto mb-4'},
                                 React.createElement('span', {className: 'text-2xl'}, '🎨')
                             ),
@@ -266,7 +345,7 @@
                                 href: 'https://t.me/your_bot_username',
                                 target: '_blank',
                                 rel: 'noopener noreferrer',
-                                className: 'inline-flex px-6 py-3 gradient-bg text-white font-medium rounded-lg hover:opacity-90 transition-opacity'
+                                className: 'inline-flex px-6 py-3 gradient-bg text-white font-medium rounded-xl hover:opacity-90 transition-all duration-200 active:scale-95 shadow-lg'
                             }, 'Get Started')
                         ) : React.createElement('div', {className: 'text-gray-400'}, 'Gallery feature coming soon!')
                     )
@@ -289,6 +368,27 @@
             );
         };
 
+        // Register service worker for PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/sw.js')
+                    .then((registration) => {
+                        console.log('SW registered: ', registration);
+                    })
+                    .catch((registrationError) => {
+                        console.log('SW registration failed: ', registrationError);
+                    });
+            });
+        }
+        
+        // Add install prompt for PWA
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            // Show install button if needed
+        });
+        
         // Render the app
         ReactDOM.render(React.createElement(App), document.getElementById('root'));
     </script>
