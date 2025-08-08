@@ -20,6 +20,12 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Resolved import errors and port conflicts
   - Bot now runs on port 5000 with proper webhook configuration
   - All AI image generation and editing features working correctly
+- **NEW: SMS/iMessage Integration via Telnyx (January 8, 2025)**
+  - Added complete SMS functionality with same AI capabilities as Telegram
+  - Supports both text-to-image generation and image editing via SMS/MMS
+  - Telnyx webhook integration for receiving messages and media
+  - Dedicated SMS health endpoint and configuration
+  - Ready for iPhone number setup and iMessage functionality
 
 # User Preferences
 
