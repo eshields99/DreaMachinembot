@@ -2,12 +2,13 @@
 
 ## If SMS still doesn't work after testing:
 
-### Critical Check: Number Assignment
-1. In Telnyx dashboard: **Numbers → My Numbers**
-2. Find **+1-336-360-9590**
-3. Click on the number
-4. Check "Messaging Profile" assignment
-5. Make sure it's assigned to the profile you just created with the webhook
+### FOUND THE ISSUE: Connection/Application
+**In your Numbers page screenshot:**
+1. Click the dropdown under "Connection/Application" (shows "No connection selected")
+2. Select **"Forward Only"**
+3. Click **"Save"**
+
+This enables message forwarding to your messaging profile's webhook.
 
 ### Alternative: Direct Assignment
 1. Go to **Numbers → My Numbers**
