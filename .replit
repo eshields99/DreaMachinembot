@@ -15,50 +15,11 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Dream Machine App"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Dream Machine Server"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "Dream Machine"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
 args = "Dream Machine Mobile App"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
 args = "Telegram Bot"
-
-[[workflows.workflow]]
-name = "Dream Machine App"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node app-server.js"
-waitForPort = 3000
-
-[[workflows.workflow]]
-name = "Dream Machine Server"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node -e \"require('./app-server.js'); setInterval(() => {}, 1000)\""
-waitForPort = 5000
-
-[[workflows.workflow]]
-name = "Dream Machine"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node app-server.js"
-waitForPort = 3000
 
 [[workflows.workflow]]
 name = "Dream Machine Mobile App"
