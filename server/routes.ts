@@ -8,7 +8,7 @@ if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-  apiVersion: "2023-10-16",
+  apiVersion: "2025-07-30.basil",
 });
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -78,22 +78,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         user = await storage.updateUserSubscription(user.id, customer.id);
       }
 
-      // Create subscription with default price
+      // Create a price first, then subscription
+      const price = await stripe.prices.create({
+        currency: 'usd',
+        unit_amount: 997, // $9.97/month
+        recurring: { interval: 'month' },
+        product_data: {
+          name: 'Dream Machine Pro',
+        },
+      });
+
       const subscription = await stripe.subscriptions.create({
         customer: customer.id,
-        items: [{
-          price_data: {
-            currency: 'usd',
-            product_data: {
-              name: 'Dream Machine Pro',
-              description: 'Unlimited AI image generation',
-            },
-            unit_amount: 997, // $9.97/month
-            recurring: {
-              interval: 'month',
-            },
-          },
-        }],
+        items: [{ price: price.id }],
         payment_behavior: 'default_incomplete',
         expand: ['latest_invoice.payment_intent'],
       });
