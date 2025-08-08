@@ -1,0 +1,21 @@
+# Flux Telegram Bot (Kontext edit)
+
+This repo is ready to deploy on Railway/Render or run locally.
+
+## Local quickstart
+1) Install Python 3.11
+2) `python3 -m venv .venv && source .venv/bin/activate`
+3) `pip install -r requirements.txt`
+4) `cp .env.example .env` and paste your tokens
+5) `uvicorn app:app --host 0.0.0.0 --port 8080`
+6) Expose with `ngrok http 8080`
+7) Set Telegram webhook:
+   https://api.telegram.org/bot<TOKEN>/setWebhook?url=https://YOUR-NGROK/webhook/<WEBHOOK_SECRET>
+
+## Railway
+- Create a new project from this repo.
+- Add env vars: TG_BOT_TOKEN, BFL_API_KEY, WEBHOOK_SECRET (optional).
+- After deploy, set the webhook using the service URL.
+
+## Test
+Send your bot a photo with a caption (your prompt).
