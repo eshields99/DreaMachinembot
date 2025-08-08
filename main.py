@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from aiogram import Bot
-from aiogram.types import InputFile
+from aiogram.types import BufferedInputFile
 
 # ====== CONFIG ======
 BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DVTh6vE")
@@ -180,6 +180,7 @@ async def telegram_webhook(request: Request):
         return {"ok": True}
     
     # Send processing message
+    processing_msg = None
     if chat_id:
         processing_msg = await bot.send_message(
             chat_id, 
@@ -194,7 +195,7 @@ async def telegram_webhook(request: Request):
         file_url = await _tg_get_file_url(file_id)
         img_b64 = await _image_to_b64(file_url)
     except Exception as e:
-        if chat_id:
+        if chat_id and processing_msg:
             await bot.edit_message_text(
                 f"❌ Could not download your image: {e}",
                 chat_id,
@@ -209,7 +210,7 @@ async def telegram_webhook(request: Request):
         if not polling_url:
             raise RuntimeError(f"No polling URL in response: {json.dumps(job)[:400]}")
         
-        if chat_id:
+        if chat_id and processing_msg:
             await bot.edit_message_text(
                 "⏳ Image submitted to Flux Kontext. Waiting for results...",
                 chat_id,
@@ -217,7 +218,7 @@ async def telegram_webhook(request: Request):
             )
             
     except Exception as e:
-        if chat_id:
+        if chat_id and processing_msg:
             await bot.edit_message_text(
                 f"❌ Kontext API error: {e}",
                 chat_id,
@@ -230,7 +231,7 @@ async def telegram_webhook(request: Request):
     
     if result.get("status") == "failed":
         error_msg = result.get("error", "Unknown error")
-        if chat_id:
+        if chat_id and processing_msg:
             await bot.edit_message_text(
                 f"❌ Processing failed: {error_msg}\n\nTry a different prompt or image.",
                 chat_id,
@@ -239,7 +240,7 @@ async def telegram_webhook(request: Request):
         return {"ok": True}
     
     if result.get("status") != "succeeded":
-        if chat_id:
+        if chat_id and processing_msg:
             await bot.edit_message_text(
                 "⏰ Request timed out. The API might be busy.\n\nPlease try again in a few minutes.",
                 chat_id,
@@ -253,7 +254,7 @@ async def telegram_webhook(request: Request):
         try:
             image_bytes = await _download_bytes(result["image_url"])
         except Exception as e:
-            if chat_id:
+            if chat_id and processing_msg:
                 await bot.edit_message_text(
                     f"❌ Could not download result: {e}",
                     chat_id,
@@ -263,7 +264,7 @@ async def telegram_webhook(request: Request):
     else:
         b64 = result.get("image_base64") or result.get("imageBase64")
         if not b64:
-            if chat_id:
+            if chat_id and processing_msg:
                 await bot.edit_message_text(
                     "❌ No image data returned from Kontext API.",
                     chat_id,
@@ -275,13 +276,14 @@ async def telegram_webhook(request: Request):
     # Send result
     if chat_id:
         try:
-            await bot.delete_message(chat_id, processing_msg.message_id)
+            if processing_msg:
+                await bot.delete_message(chat_id, processing_msg.message_id)
         except:
             pass  # Message might already be deleted
         
         await bot.send_photo(
             chat_id, 
-            InputFile(io.BytesIO(image_bytes), filename="edited_image.png"),
+            BufferedInputFile(image_bytes, filename="edited_image.png"),
             caption=f"✅ *Edit completed!*\n\nPrompt: _{caption}_",
             parse_mode="Markdown"
         )
