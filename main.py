@@ -557,7 +557,7 @@ async def _send_sms(to_number: str, message: str) -> bool:
             "Content-Type": "application/json"
         }
         payload = {
-            "from": "+YOUR_TELNYX_NUMBER",  # Will be updated with actual number
+            "from": "+13363609590",  # Your Telnyx number
             "to": to_number,
             "text": message
         }
@@ -593,7 +593,7 @@ async def _send_sms_with_image(to_number: str, message: str, image_bytes: bytes,
         # Upload image and get URL (simplified approach)
         # In production, you'd want to upload to your own server and get a public URL
         payload = {
-            "from": "+YOUR_TELNYX_NUMBER",  # Will be updated with actual number
+            "from": "+13363609590",  # Your Telnyx number
             "to": to_number,
             "text": message,
             "type": "MMS"
