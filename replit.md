@@ -25,7 +25,9 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Supports both text-to-image generation and image editing via SMS/MMS
   - Telnyx webhook integration for receiving messages and media
   - Dedicated SMS health endpoint and configuration
-  - Ready for iPhone number setup and iMessage functionality
+  - Phone number configured: +1-336-360-9590
+  - Webhook URL: https://d41a9054-904e-440e-a062-f26113ed636f-00-3533qbz6gnm69.janeway.replit.dev/webhook/sms/sms-magic-door-42
+  - **READY: Users can now text +1-336-360-9590 for AI image generation and editing**
 
 # User Preferences
 

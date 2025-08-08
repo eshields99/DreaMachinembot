@@ -568,9 +568,14 @@ async def _send_sms(to_number: str, message: str) -> bool:
                 headers=headers,
                 json=payload
             )
-            response.raise_for_status()
-            print(f"SMS sent successfully to {to_number}")
-            return True
+            if response.status_code == 200 or response.status_code == 201:
+                print(f"SMS sent successfully to {to_number}")
+                return True
+            else:
+                print(f"SMS API Error {response.status_code}: {response.text}")
+                print(f"Request payload: {payload}")
+                print(f"Request headers: {headers}")
+                return False
             
     except Exception as e:
         print(f"Failed to send SMS: {e}")
