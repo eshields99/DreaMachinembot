@@ -8,14 +8,9 @@ from fastapi.templating import Jinja2Templates
 from aiogram import Bot
 from aiogram.types import BufferedInputFile
 
-# Import database components
-try:
-    import sys
-    sys.path.append('/home/runner/workspace')
-    from server.storage import storage
-except ImportError:
-    print("Warning: Could not import database storage. Running in fallback mode.")
-    storage = None
+# Database storage - the bot runs independently from the web app database
+# User activity tracking could be added later via API calls to the web app
+storage = None
 
 # ====== CONFIG ======
 BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DVTh6vE")
@@ -528,57 +523,12 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
             parse_mode="Markdown"
         )
         
-        # Save artwork to database if storage is available
-        if storage:
-            try:
-                # Try to find or create user by telegram chat_id
-                user = await storage.getUserByTelegram(str(chat_id))
-                if not user:
-                    user = await storage.upsertUser({
-                        "telegramId": str(chat_id),
-                        "subscriptionStatus": "free",
-                        "freeGenerationsUsed": 0
-                    })
-                
-                # Save the artwork
-                await storage.createArtwork({
-                    "userId": user.id,
-                    "prompt": user_prompt,
-                    "imageUrl": image_url,
-                    "type": artwork_type,
-                    "telegramMessageId": str(message.message_id)
-                })
-                
-                # Update free generation count for non-pro users
-                if user["subscriptionStatus"] != "active" and artwork_type == "generate":
-                    new_count = (user.get("freeGenerationsUsed") or 0) + 1
-                    await storage.updateUserSubscription(
-                        user["id"], 
-                        subscriptionStatus=user["subscriptionStatus"]
-                    )
-                    
-                    # Notify if approaching limit
-                    remaining = 5 - new_count
-                    if remaining == 2:
-                        await bot.send_message(
-                            chat_id,
-                            f"💡 You have {remaining} free generations left. Upgrade to Pro for unlimited creations!",
-                            parse_mode="Markdown"
-                        )
-                    elif remaining == 0:
-                        await bot.send_message(
-                            chat_id,
-                            "🚀 *Free generations used up!*\n\nUpgrade to Dream Machine Pro for unlimited AI art generation.\n\nVisit our web app to subscribe!",
-                            parse_mode="Markdown"
-                        )
-                        
-            except Exception as e:
-                print(f"Database error: {e}")
-                # Continue anyway - don't fail the user experience
-                pass
+        # Database integration can be added later via API calls to web app
+        # For now, bot works independently for image generation/editing
     
     return {"ok": True}
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=5000)
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)

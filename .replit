@@ -19,10 +19,6 @@ args = "Dream Machine App"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Dream Machine Web App"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
 args = "Dream Machine Server"
 
 [[workflows.workflow.tasks]]
@@ -33,6 +29,10 @@ args = "Dream Machine"
 task = "workflow.run"
 args = "Dream Machine Mobile App"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Telegram Bot"
+
 [[workflows.workflow]]
 name = "Dream Machine App"
 author = "agent"
@@ -41,15 +41,6 @@ author = "agent"
 task = "shell.exec"
 args = "node app-server.js"
 waitForPort = 3000
-
-[[workflows.workflow]]
-name = "Dream Machine Web App"
-author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "node app-server.js"
-waitForPort = 5000
 
 [[workflows.workflow]]
 name = "Dream Machine Server"
@@ -81,6 +72,18 @@ waitForPort = 8081
 [workflows.workflow.metadata]
 outputType = "console"
 
+[[workflows.workflow]]
+name = "Telegram Bot"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "PORT=5000 python main.py"
+waitForPort = 5000
+
+[workflows.workflow.metadata]
+outputType = "console"
+
 [[ports]]
 localPort = 3000
 externalPort = 3000
@@ -88,6 +91,10 @@ externalPort = 3000
 [[ports]]
 localPort = 5000
 externalPort = 80
+
+[[ports]]
+localPort = 8000
+externalPort = 8000
 
 [[ports]]
 localPort = 8080
