@@ -8,11 +8,24 @@
 
 ## Issue: SMS not reaching webhook
 
-This means the message isn't getting from your phone → Telnyx → our webhook.
+**FOUND THE PROBLEM**: Your screenshot shows you need to authenticate the API for outbound messages.
 
-## Steps to Fix:
+## IMMEDIATE FIX NEEDED:
 
-### 1. Check Telnyx Messaging Profile
+### 1. CRITICAL: Set up API Authentication First
+1. Click the "here" link in that blue message on your screen
+2. It will take you to get your API v2 authentication key
+3. You may need to enable API v2 outbound authentication
+4. Make sure your API key has the right permissions for messaging
+
+### 2. Check These Checkboxes
+In your current screen, make sure you check:
+- ✅ **Enable MMS fallback** (so images can be sent back)
+- ✅ **Enable MMS transcoding** (so images from users work)
+
+Then click **Next** to continue.
+
+### 3. Check Telnyx Messaging Profile
 1. Go to your Telnyx dashboard
 2. Navigate to "Messaging" → "Messaging Profiles"
 3. Find your messaging profile (the one you just created)
