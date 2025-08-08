@@ -199,10 +199,26 @@ async def telegram_webhook(request: Request):
                 "• 'a majestic mountain at sunset'\n"
                 "• 'a cute cat wearing a hat'\n"
                 "• 'cyberpunk city at night'\n\n"
+                "💬 *Reply to Edit*: Reply to any generated image with edit prompt\n"
+                "• Reply: 'make this more colorful'\n"
+                "• Reply: 'add a sunset background'\n\n"
                 "The bot will either edit your photo or generate a new image!"
             )
             await bot.send_message(chat_id, help_text, parse_mode="Markdown")
         return {"ok": True}
+    
+    # Check if this is a reply to a bot message with an image
+    reply_to_message = message.get("reply_to_message")
+    if reply_to_message:
+        reply_text = (message.get("text") or "").strip()
+        if reply_text:
+            # Check if replied message is from our bot and has a photo
+            replied_from = reply_to_message.get("from", {})
+            replied_photos = reply_to_message.get("photo") or []
+            
+            if replied_from.get("is_bot") and replied_photos and chat_id:
+                # This is a reply to a bot-generated image - edit it!
+                return await _handle_reply_edit(chat_id, replied_photos, reply_text)
     
     # Check if message has photos or just text
     photos = message.get("photo") or []
@@ -244,6 +260,66 @@ async def telegram_webhook(request: Request):
                 parse_mode="Markdown"
             )
         return {"ok": True}
+
+async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str) -> Dict[str, Any]:
+    """Handle editing a generated image via reply"""
+    
+    # Send processing message
+    processing_msg = None
+    if chat_id:
+        processing_msg = await bot.send_message(
+            chat_id, 
+            "🎨 Editing your generated image with Flux Kontext...\n"
+            f"Edit request: _{edit_prompt}_", 
+            parse_mode="Markdown"
+        )
+    
+    # Get highest-res photo from the replied message
+    file_id = photos[-1]["file_id"]
+    try:
+        file_url = await _tg_get_file_url(file_id)
+        img_b64 = await _image_to_b64(file_url)
+    except Exception as e:
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Could not download the image: {e}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": str(e)}
+    
+    # Submit job to Kontext
+    try:
+        job = await _submit_kontext(edit_prompt, img_b64)
+        print(f"Reply Edit - Kontext API Response: {job}")  # Debug logging
+        
+        # BFL API returns 'id' and 'polling_url'
+        request_id = job.get("id")
+        polling_url = job.get("polling_url")
+        
+        if not polling_url or not request_id:
+            raise RuntimeError(f"Missing required fields in API response: {json.dumps(job)[:400]}")
+        
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text="⏳ Edit request submitted to Flux Kontext. Processing...",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+            
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Reply Edit - Kontext API Error: {error_msg}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Kontext API error: {error_msg}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": error_msg}
+    
+    # Poll for result and handle response
+    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit")
 
 async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dict[str, Any]:
     """Handle image editing with Flux Kontext"""
@@ -425,6 +501,9 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
         if action_type == "edit":
             caption_text = f"✅ *Edit completed!*\n\nPrompt: _{user_prompt}_"
             filename = "edited_image.jpg"
+        elif action_type == "reply_edit":
+            caption_text = f"🎨 *Generated image edited!*\n\nEdit: _{user_prompt}_"
+            filename = "reply_edited_image.jpg"
         else:
             caption_text = f"✨ *Image generated!*\n\nPrompt: _{user_prompt}_"
             filename = "generated_image.jpg"

@@ -11,6 +11,7 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
 - Added Flux Pro 1.1 API integration for 6x faster text-to-image generation
 - Improved error handling and user feedback messages
 - Updated bot description and capabilities documentation
+- Added reply-to-edit feature: users can reply to generated images with edit prompts
 
 # User Preferences
 
@@ -40,7 +41,7 @@ The system integrates with multiple Black Forest Labs APIs:
 3. Polling for results with optimized performance (6x faster)
 4. Sending generated images back to users
 
-Both pipelines feature intelligent message routing, content safety filtering with adjustable tolerance, and comprehensive error handling.
+Both pipelines feature intelligent message routing, content safety filtering with adjustable tolerance, and comprehensive error handling. The system also supports reply-to-edit functionality, allowing users to reply to any bot-generated image with an edit prompt to further refine it using Flux Kontext.
 
 ## Async HTTP Client Architecture
 All external API calls use httpx AsyncClient with proper timeout handling. The application maintains separate client sessions for Telegram API calls and BFL API interactions, with different timeout configurations for different operation types.
