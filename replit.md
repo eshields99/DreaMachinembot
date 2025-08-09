@@ -26,6 +26,12 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Enhanced keyword detection for human subjects (person, face, portrait, etc.)
   - Support for realistic style requests (photorealistic, hyper real, professional photo)
   - Seamless integration with existing workflow - users see which model is being used
+- **NEW: Google Veo 3 Video Generation (January 9, 2025)**
+  - Added Google Gemini API integration with Veo 3 video generation model
+  - Intelligent prompt detection: automatically routes video requests to Veo 3
+  - Support for cinematic video creation with natural language prompts
+  - Video generation keywords: video, film, movie, cinematic, animation, time-lapse
+  - Videos processed in 2-5 minutes with proper timeout handling
 
 # User Preferences
 
@@ -39,8 +45,8 @@ The core architecture is built around FastAPI, providing both webhook endpoints 
 ## Telegram Bot Integration
 The bot uses aiogram library for Telegram API interactions with webhook-based message handling. When users send photos with captions, the bot downloads the image, converts it to base64, and forwards it to the AI service. The webhook endpoint validates requests and processes incoming messages asynchronously.
 
-## AI Image Processing Pipeline
-The system integrates with multiple Black Forest Labs APIs:
+## AI Processing Pipeline
+The system integrates with multiple AI APIs for comprehensive multimedia generation:
 
 ### Image Editing (Flux Kontext Pro)
 1. Downloading images from Telegram's file servers
@@ -49,13 +55,20 @@ The system integrates with multiple Black Forest Labs APIs:
 4. Polling for results with configurable retry logic
 5. Sending edited images back to users
 
-### Image Generation (Flux Pro 1.1)
+### Image Generation (Flux Pro 1.1 & Flux Krea)
 1. Processing text-only prompts from users
-2. Submitting requests to Flux Pro API for text-to-image generation
-3. Polling for results with optimized performance (6x faster)
-4. Sending generated images back to users
+2. Intelligent model selection based on prompt content
+3. Flux Pro for general image generation (6x faster performance)
+4. Flux Krea for realistic human/portrait generation (instant results)
+5. Sending generated images back to users
 
-Both pipelines feature intelligent message routing, content safety filtering with adjustable tolerance, and comprehensive error handling. The system also supports reply-to-edit functionality, allowing users to reply to any bot-generated image with an edit prompt to further refine it using Flux Kontext.
+### Video Generation (Google Veo 3)
+1. Detecting video-related keywords in prompts
+2. Submitting requests to Google Gemini API with Veo 3 model
+3. Long-form video generation with 2-5 minute processing times
+4. Automatic file cleanup and video delivery to users
+
+All pipelines feature intelligent message routing, content safety filtering, and comprehensive error handling. The system supports reply-to-edit functionality and displays which AI model is being used for transparency.
 
 ## Async HTTP Client Architecture
 All external API calls use httpx AsyncClient with proper timeout handling. The application maintains separate client sessions for Telegram API calls and BFL API interactions, with different timeout configurations for different operation types.
@@ -82,7 +95,10 @@ High-performance text-to-image generation service. Delivers 6x faster generation
 ### Flux Krea Dev Model (via Together AI)
 Specialized model for realistic human and portrait generation. Accessed through Together AI's API for instant results without polling. Automatically selected when prompts contain human-related keywords (person, face, portrait) or realistic style requests (photorealistic, hyper real, professional photo).
 
-All APIs require authentication via API key. BFL APIs feature polling-based result retrieval while Together AI provides immediate responses. Comprehensive error handling and content safety filtering implemented across all models.
+### Google Veo 3 Video Generation (via Gemini API)
+Advanced video generation model accessed through Google's Gemini API. Automatically selected when prompts contain video-related keywords (video, film, movie, cinematic, animation). Generates high-quality video content with 2-5 minute processing times and supports complex scene descriptions.
+
+All APIs require authentication via API key. BFL APIs feature polling-based result retrieval, Together AI provides immediate responses, and Google Veo 3 uses operation-based polling with extended timeouts. Comprehensive error handling and content safety filtering implemented across all models.
 
 ## HTTP Client (httpx)
 Async HTTP client library for all external API communications, with comprehensive timeout and error handling for reliable service integration.

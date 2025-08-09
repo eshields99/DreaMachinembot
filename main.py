@@ -1,4 +1,4 @@
-import os, io, base64, asyncio, json
+import os, io, base64, asyncio, json, time
 from typing import Any, Dict
 import httpx
 from fastapi import FastAPI, Request
@@ -7,6 +7,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from aiogram import Bot
 from aiogram.types import BufferedInputFile
+from google import genai
+from google.genai import types
 
 # Database storage - the bot runs independently from the web app database
 # User activity tracking could be added later via API calls to the web app
@@ -16,6 +18,7 @@ storage = None
 BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DVTh6vE")
 BFL_API_KEY = os.getenv("BFL_API_KEY", "7655f1e8-10b5-49c6-af17-fa9f80ef8718")
 TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "fea0c911520e1a5b4e5ca3da693014c9796e41876a6f0f7bac1220315b9678ad")
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "AIzaSyD7quwBvc_UMD6kIMFnhwQbpTmGHQN9oww")
 # Endpoint kept configurable in case BFL changes names/paths:
 KONTEXT_ENDPOINT = os.getenv("KONTEXT_ENDPOINT", "https://api.bfl.ai/v1/flux-kontext-pro")
 FLUX_PRO_ENDPOINT = os.getenv("FLUX_PRO_ENDPOINT", "https://api.bfl.ai/v1/flux-pro-1.1")
@@ -28,9 +31,14 @@ if not BFL_API_KEY:
     raise RuntimeError("Missing BFL_API_KEY in environment")
 if not TOGETHER_API_KEY:
     raise RuntimeError("Missing TOGETHER_API_KEY in environment")
+if not GEMINI_API_KEY:
+    raise RuntimeError("Missing GEMINI_API_KEY in environment")
 
 bot = Bot(BOT_TOKEN)
 app = FastAPI(title="Flux Kontext Telegram Bot", description="AI-powered image editing bot")
+
+# Initialize Google Gemini client for Veo 3 video generation
+gemini_client = genai.Client(api_key=GEMINI_API_KEY)
 
 # Static files and templates
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -129,6 +137,63 @@ def _should_use_krea_model(prompt: str) -> bool:
     
     # Use Krea if prompt mentions humans OR if it asks for realistic style
     return has_human_keywords or has_realistic_keywords
+
+def _should_use_veo_model(prompt: str) -> bool:
+    """Determine if prompt should use Veo 3 model for video generation"""
+    prompt_lower = prompt.lower()
+    
+    # Keywords that indicate video generation
+    video_keywords = [
+        "video", "videos", "clip", "clips", "footage", "film", "movie", "cinematic",
+        "generate video", "create video", "make video", "video of", "moving", "motion",
+        "animation", "animate", "sequence", "scene", "action", "time-lapse", "slow motion",
+        "video generation", "video creation", "movie scene", "short film", "camera movement",
+        "pan", "zoom", "tracking shot", "dolly", "crane shot", "steadicam"
+    ]
+    
+    return any(keyword in prompt_lower for keyword in video_keywords)
+
+async def _submit_veo3_video(prompt: str) -> Dict[str, Any]:
+    """Submit video generation job to Google Veo 3 model"""
+    try:
+        # Start video generation operation
+        operation = gemini_client.models.generate_videos(
+            model="veo-3.0-generate-preview",
+            prompt=prompt,
+            config=types.GenerateVideosConfig(
+                negative_prompt="low quality, blurry, distorted",
+            ),
+        )
+        
+        print(f"Veo 3 operation started: {operation.name}")
+        
+        # Poll for completion (this can take several minutes)
+        max_wait_time = 300  # 5 minutes timeout
+        start_time = time.time()
+        poll_interval = 20  # Check every 20 seconds
+        
+        while not operation.done and (time.time() - start_time) < max_wait_time:
+            await asyncio.sleep(poll_interval)
+            operation = gemini_client.operations.get(operation)
+            print(f"Veo 3 operation status: {operation.done}")
+        
+        if not operation.done:
+            return {"status": "timeout", "error": "Video generation timed out after 5 minutes"}
+        
+        if operation.result and operation.result.generated_videos:
+            generated_video = operation.result.generated_videos[0]
+            # Download video file
+            video_file_path = f"veo3_video_{int(time.time())}.mp4"
+            gemini_client.files.download(file=generated_video.video)
+            generated_video.video.save(video_file_path)
+            
+            return {"status": "Ready", "video_path": video_file_path}
+        else:
+            return {"status": "Error", "error": "No video generated"}
+            
+    except Exception as e:
+        print(f"Veo 3 API Error: {e}")
+        return {"status": "Error", "error": str(e)}
 
 async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay_sec: float = 1.0) -> Dict[str, Any]:
     """Poll for job completion result using BFL API format"""
@@ -255,7 +320,12 @@ async def telegram_webhook(request: Request):
                 "• 'a cute cat wearing a hat'\n"
                 "• 'realistic portrait of a person'\n"
                 "• 'cyberpunk city at night'\n\n"
+                "🎬 *Video Generation*: Include 'video' in text\n"
+                "• 'generate video of a golden retriever playing'\n"
+                "• 'cinematic video of city at night'\n"
+                "• 'time-lapse video of sunrise'\n\n"
                 "🎭 *Smart Model Selection*:\n"
+                "• Video requests → Google Veo 3\n"
                 "• Realistic humans/faces → Flux Krea\n"
                 "• Everything else → Flux Pro\n\n"
                 "💬 *Reply to Edit*: Reply to any generated image with edit prompt\n"
@@ -290,10 +360,14 @@ async def telegram_webhook(request: Request):
             return await _handle_image_editing(chat_id, photos, caption)
         return {"ok": True}
     
-    # Route 2: Just text = Image Generation (Flux Pro)
+    # Route 2: Just text = Check if video or image generation
     elif text_only and not photos:
         if chat_id:
-            return await _handle_image_generation(chat_id, text_only)
+            # Check if user wants video generation
+            if _should_use_veo_model(text_only):
+                return await _handle_video_generation(chat_id, text_only)
+            else:
+                return await _handle_image_generation(chat_id, text_only)
         return {"ok": True}
     
     # Route 3: Photo without caption
@@ -617,6 +691,83 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
         # For now, bot works independently for image generation/editing
     
     return {"ok": True}
+
+async def _handle_video_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
+    """Handle video generation with Google Veo 3"""
+    
+    # Send processing message
+    processing_msg = None
+    if chat_id:
+        processing_msg = await bot.send_message(
+            chat_id, 
+            f"🎬 Generating video with Google Veo 3...\n"
+            f"Prompt: _{prompt}_\n\n"
+            f"⏳ This may take 2-5 minutes. Please wait...", 
+            parse_mode="Markdown"
+        )
+    
+    # Submit job to Veo 3
+    try:
+        result = await _submit_veo3_video(prompt)
+        print(f"Veo 3 API Response: {result}")  # Debug logging
+        
+        if result.get("status") == "Ready":
+            video_path = result.get("video_path")
+            if video_path and os.path.exists(video_path):
+                # Send the generated video
+                if chat_id:
+                    if processing_msg:
+                        await bot.delete_message(chat_id, processing_msg.message_id)
+                    
+                    try:
+                        with open(video_path, 'rb') as video_file:
+                            await bot.send_video(
+                                chat_id,
+                                BufferedInputFile(video_file.read(), filename="veo3_video.mp4"),
+                                caption=f"🎬 Generated with Google Veo 3\n\n_{prompt}_",
+                                parse_mode="Markdown"
+                            )
+                        
+                        # Clean up the temporary video file
+                        os.remove(video_path)
+                        return {"ok": True}
+                        
+                    except Exception as e:
+                        await bot.send_message(chat_id, f"❌ Error sending video: {e}")
+                        return {"ok": False, "error": str(e)}
+                else:
+                    return {"ok": False, "error": "No video file generated"}
+            else:
+                raise RuntimeError("Video file not found")
+                
+        elif result.get("status") == "timeout":
+            if chat_id and processing_msg:
+                await bot.edit_message_text(
+                    text=f"⏰ Video generation timed out after 5 minutes.\n\n"
+                         f"Veo 3 can take longer for complex prompts. Please try:\n"
+                         f"• Simpler prompts\n"
+                         f"• Shorter descriptions\n"
+                         f"• Try again later",
+                    chat_id=chat_id,
+                    message_id=processing_msg.message_id
+                )
+            return {"ok": True}
+            
+        else:
+            error_msg = result.get("error", "Unknown error")
+            raise RuntimeError(f"Veo 3 generation failed: {error_msg}")
+            
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Veo 3 API Error: {error_msg}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Video generation error: {error_msg}\n\n"
+                     f"Try with a simpler prompt or try again later.",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": error_msg}
 
 if __name__ == "__main__":
     import uvicorn
