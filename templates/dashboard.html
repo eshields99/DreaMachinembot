@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flux AI Telegram Bot Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="/static/style.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-dark bg-dark">
+        <div class="container">
+            <span class="navbar-brand mb-0 h1">
+                <i class="bi bi-robot me-2"></i>Flux AI Telegram Bot
+            </span>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-info-circle me-2"></i>Bot Status</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if bot_info %}
+                        <div class="alert alert-success" role="alert">
+                            <i class="bi bi-check-circle me-2"></i>Bot is online and configured
+                        </div>
+                        <table class="table table-sm">
+                            <tr>
+                                <td><strong>Bot Name:</strong></td>
+                                <td>{{ bot_info.first_name }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Username:</strong></td>
+                                <td>@{{ bot_info.username }}</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Bot ID:</strong></td>
+                                <td>{{ bot_info.id }}</td>
+                            </tr>
+                        </table>
+                        {% else %}
+                        <div class="alert alert-warning" role="alert">
+                            <i class="bi bi-exclamation-triangle me-2"></i>Could not fetch bot information
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5><i class="bi bi-gear me-2"></i>Webhook Configuration</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info" role="alert">
+                            <strong>Webhook Path:</strong> <code>{{ webhook_path }}</code>
+                        </div>
+                        <p>The webhook endpoint is configured and ready to receive updates from Telegram.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h5><i class="bi bi-lightning me-2"></i>Features</h5>
+                    </div>
+                    <div class="card-body">
+                        <ul class="list-unstyled">
+                            <li><i class="bi bi-check text-success me-2"></i>Text-to-Image Generation</li>
+                            <li><i class="bi bi-check text-success me-2"></i>Image Editing with AI</li>
+                            <li><i class="bi bi-check text-success me-2"></i>Reply-to-Edit Functionality</li>
+                            <li><i class="bi bi-check text-success me-2"></i>Flux Pro & Kontext APIs</li>
+                            <li><i class="bi bi-check text-success me-2"></i>Real-time Processing</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h5><i class="bi bi-question-circle me-2"></i>How to Use</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Text Generation:</strong><br>Send any text prompt</p>
+                        <p><strong>Image Editing:</strong><br>Send photo with caption describing edits</p>
+                        <p><strong>Reply Editing:</strong><br>Reply to any generated image with edit instructions</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

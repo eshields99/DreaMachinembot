@@ -20,14 +20,11 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Resolved import errors and port conflicts
   - Bot now runs on port 5000 with proper webhook configuration
   - All AI image generation and editing features working correctly
-- **NEW: SMS/iMessage Integration via Telnyx (January 8, 2025)**
-  - Added complete SMS functionality with same AI capabilities as Telegram
-  - Supports both text-to-image generation and image editing via SMS/MMS
-  - Telnyx webhook integration for receiving messages and media
-  - Dedicated SMS health endpoint and configuration
-  - Phone number configured: +1-336-360-9590
-  - Webhook URL: https://d41a9054-904e-440e-a062-f26113ed636f-00-3533qbz6gnm69.janeway.replit.dev/webhook/sms/sms-magic-door-42
-  - **READY: Users can now text +1-336-360-9590 for AI image generation and editing**
+- **SIMPLIFIED: Removed SMS Integration (January 8, 2025)**
+  - Removed SMS/Telnyx code to focus on core functionality
+  - Restored clean Telegram bot and web app architecture
+  - All AI image generation and editing features working via Telegram
+  - Users can interact with @Dreamachinetestbot for AI services
 
 # User Preferences
 
