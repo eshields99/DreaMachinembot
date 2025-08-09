@@ -32,6 +32,12 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Support for cinematic video creation with natural language prompts
   - Video generation keywords: video, film, movie, cinematic, animation, time-lapse
   - Faster and more cost-effective than Google Veo 3 (1-3 minutes processing)
+- **NEW: Image-to-Video Conversion (January 9, 2025)**
+  - Added Kling 2.1 image-to-video functionality via Fal AI
+  - Users can reply to any generated image with video prompts to convert it
+  - Intelligent detection of image-to-video requests ("turn this into a video", "animate this")
+  - Seamless integration with existing reply-to-edit workflow
+  - Uses Kling 2.1's ImageToVideoV2MasterRequest API for high-quality conversions
 
 # User Preferences
 

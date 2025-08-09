@@ -152,6 +152,21 @@ def _should_use_kling_model(prompt: str) -> bool:
     
     return any(keyword in prompt_lower for keyword in video_keywords)
 
+def _should_use_image_to_video(prompt: str) -> bool:
+    """Determine if prompt should convert image to video using Kling 2.1"""
+    prompt_lower = prompt.lower()
+    
+    # Keywords that indicate image-to-video conversion
+    image_to_video_keywords = [
+        "turn this into a video", "make this a video", "convert to video", "animate this",
+        "make this move", "add motion", "make it moving", "video version", "animate it",
+        "turn into video", "make video from this", "convert this image", "bring to life",
+        "make this animated", "add movement", "create motion", "make it come alive",
+        "bring this to life", "make it alive", "give this life", "make it dynamic"
+    ]
+    
+    return any(keyword in prompt_lower for keyword in image_to_video_keywords)
+
 async def _submit_kling_video(prompt: str) -> Dict[str, Any]:
     """Submit video generation job to Kling 2.1 model via Fal AI"""
     try:
@@ -184,6 +199,43 @@ async def _submit_kling_video(prompt: str) -> Dict[str, Any]:
             
     except Exception as e:
         print(f"Kling 2.1 API Error: {e}")
+        return {"status": "Error", "error": str(e)}
+
+async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str, Any]:
+    """Submit image-to-video generation job to Kling 2.1 model via Fal AI"""
+    try:
+        print(f"Submitting Kling 2.1 image-to-video request: {prompt}")
+        print(f"Image URL: {image_url}")
+        
+        # Submit job to Kling 2.1 image-to-video via Fal AI
+        handler = await asyncio.to_thread(
+            fal_client.submit,
+            "fal-ai/kling-video/v2.1/master/image-to-video",
+            arguments={
+                "prompt": prompt,
+                "image_url": image_url,
+                "aspect_ratio": "16:9",
+                "duration": 5,  # 5 second video
+                "cfg_scale": 0.5  # Default CFG scale for image-to-video
+            }
+        )
+        
+        print(f"Kling 2.1 image-to-video job submitted: {handler.request_id}")
+        
+        # Wait for completion
+        result = await asyncio.to_thread(handler.get)
+        
+        print(f"Kling 2.1 image-to-video result: {result}")
+        
+        # Check if video was generated successfully
+        if result and "video" in result and "url" in result["video"]:
+            video_url = result["video"]["url"]
+            return {"status": "Ready", "video_url": video_url}
+        else:
+            return {"status": "Error", "error": "No video generated"}
+            
+    except Exception as e:
+        print(f"Kling 2.1 image-to-video API Error: {e}")
         return {"status": "Error", "error": str(e)}
 
 async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay_sec: float = 1.0) -> Dict[str, Any]:
@@ -301,7 +353,7 @@ async def telegram_webhook(request: Request):
     if message.get("text", "").strip().lower() in ["/start", "/help"]:
         if chat_id:
             help_text = (
-                "🎨 *AI Image Bot - Flux Kontext & Pro*\n\n"
+                "🎨 *AI Image & Video Bot - Multi-Model*\n\n"
                 "📸 *Image Editing*: Send a photo with caption\n"
                 "• 'make the sky more dramatic'\n"
                 "• 'change hair color to blonde'\n"
@@ -315,14 +367,21 @@ async def telegram_webhook(request: Request):
                 "• 'generate video of a golden retriever playing'\n"
                 "• 'cinematic video of city at night'\n"
                 "• 'time-lapse video of sunrise'\n\n"
+                "🎞️ *Image to Video*: Reply to images with video prompts\n"
+                "• Reply: 'turn this into a video'\n"
+                "• Reply: 'animate this image'\n"
+                "• Reply: 'make this move'\n"
+                "• Reply: 'add motion to this'\n\n"
                 "🎭 *Smart Model Selection*:\n"
                 "• Video requests → Kling 2.1 (via Fal AI)\n"
+                "• Image-to-video → Kling 2.1 Image-to-Video\n"
                 "• Realistic humans/faces → Flux Krea\n"
+                "• Image editing → Flux Kontext\n"
                 "• Everything else → Flux Pro\n\n"
-                "💬 *Reply to Edit*: Reply to any generated image with edit prompt\n"
-                "• Reply: 'make this more colorful'\n"
-                "• Reply: 'add a sunset background'\n\n"
-                "The bot will either edit your photo or generate a new image!"
+                "💬 *Reply to Edit*: Reply to any generated image\n"
+                "• Reply: 'make this more colorful' (image edit)\n"
+                "• Reply: 'turn this into a video' (image-to-video)\n\n"
+                "The bot intelligently routes your request to the best AI model!"
             )
             await bot.send_message(chat_id, help_text, parse_mode="Markdown")
         return {"ok": True}
@@ -386,8 +445,13 @@ async def telegram_webhook(request: Request):
         return {"ok": True}
 
 async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str) -> Dict[str, Any]:
-    """Handle editing a generated image via reply"""
+    """Handle editing a generated image via reply or converting to video"""
     
+    # Check if user wants to convert image to video
+    if _should_use_image_to_video(edit_prompt):
+        return await _handle_image_to_video(chat_id, photos, edit_prompt)
+    
+    # Otherwise, proceed with normal image editing
     # Send processing message
     processing_msg = None
     if chat_id:
@@ -444,6 +508,102 @@ async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str) -> Di
     
     # Poll for result and handle response
     return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit")
+
+async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dict[str, Any]:
+    """Handle converting an image to video using Kling 2.1"""
+    
+    # Send processing message
+    processing_msg = None
+    if chat_id:
+        processing_msg = await bot.send_message(
+            chat_id, 
+            "🎬 Converting your image to video with Kling 2.1...\n"
+            f"Video prompt: _{prompt}_", 
+            parse_mode="Markdown"
+        )
+    
+    # Get highest-res photo from the replied message
+    file_id = photos[-1]["file_id"]
+    try:
+        file_url = await _tg_get_file_url(file_id)
+    except Exception as e:
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Could not download the image: {e}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": str(e)}
+    
+    # Submit job to Kling 2.1 image-to-video
+    try:
+        result = await _submit_kling_image_to_video(prompt, file_url)
+        print(f"Image-to-Video - Kling 2.1 API Response: {result}")  # Debug logging
+        
+        if result.get("status") == "Ready" and result.get("video_url"):
+            video_url = result["video_url"]
+            
+            # Update processing message
+            if chat_id and processing_msg:
+                await bot.edit_message_text(
+                    text="✅ Video generated successfully with Kling 2.1! Sending...",
+                    chat_id=chat_id,
+                    message_id=processing_msg.message_id
+                )
+            
+            # Download and send video
+            try:
+                video_data = await _download_bytes(video_url)
+                video_file = BufferedInputFile(video_data, filename="kling_video.mp4")
+                
+                if chat_id:
+                    await bot.send_video(
+                        chat_id, 
+                        video_file,
+                        caption=f"🎬 *Video generated from your image with Kling 2.1*\n\n"
+                               f"Prompt: _{prompt}_",
+                        parse_mode="Markdown"
+                    )
+                
+                # Delete processing message
+                if processing_msg:
+                    try:
+                        await bot.delete_message(chat_id, processing_msg.message_id)
+                    except:
+                        pass  # Message might already be deleted
+                        
+                return {"ok": True}
+            
+            except Exception as e:
+                error_msg = f"Could not send video: {e}"
+                if chat_id and processing_msg:
+                    await bot.edit_message_text(
+                        text=f"❌ {error_msg}",
+                        chat_id=chat_id,
+                        message_id=processing_msg.message_id
+                    )
+                return {"ok": False, "error": error_msg}
+        
+        else:
+            error_msg = result.get("error", "Unknown error during video generation")
+            if chat_id and processing_msg:
+                await bot.edit_message_text(
+                    text=f"❌ Kling 2.1 video generation failed: {error_msg}",
+                    chat_id=chat_id,
+                    message_id=processing_msg.message_id
+                )
+            return {"ok": False, "error": error_msg}
+            
+    except Exception as e:
+        error_msg = str(e)
+        print(f"Image-to-Video - Kling 2.1 API Error: {error_msg}")  # Debug logging
+        if chat_id and processing_msg:
+            await bot.edit_message_text(
+                text=f"❌ Kling 2.1 API error: {error_msg}",
+                chat_id=chat_id,
+                message_id=processing_msg.message_id
+            )
+        return {"ok": False, "error": error_msg}
 
 async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dict[str, Any]:
     """Handle image editing with Flux Kontext"""
