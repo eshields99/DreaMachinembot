@@ -38,6 +38,13 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Intelligent detection of image-to-video requests ("turn this into a video", "animate this")
   - Seamless integration with existing reply-to-edit workflow
   - Uses Kling 2.1's ImageToVideoV2MasterRequest API for high-quality conversions
+- **NEW: iOS Mobile App with Telegram Authentication (January 9, 2025)**
+  - Created comprehensive React Native mobile app for viewing AI artwork gallery
+  - Implemented Telegram authentication widget for seamless login experience
+  - Built beautiful iOS-native dark theme interface with custom design components
+  - Connected mobile app to existing web API for user artwork synchronization
+  - Added user profiles, artwork management, and subscription handling in mobile interface
+  - Mobile app serves as iOS-first experience for @dreamgenie_art_bot users
 
 # User Preferences
 

@@ -36,13 +36,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check for Replit auth first
       if (req.isAuthenticated?.() && req.user?.claims?.sub) {
         const userId = req.user.claims.sub;
-        user = await storage.getUser(userId);
+        user = await storage.getUser(userId) || null;
       }
       // Fallback to Telegram session auth
       else {
         const sessionUser = getCurrentUser(req);
         if (sessionUser) {
-          user = await storage.getUser(sessionUser.id);
+          user = await storage.getUser(sessionUser.id) || null;
         }
       }
       
