@@ -592,7 +592,7 @@ async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str, user_
         return {"ok": False, "error": error_msg}
     
     # Poll for result and handle response
-    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit")
+    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit", user_id)
 
 async def _handle_image_to_video(chat_id: int, photos: list, prompt: str, user_id: str = None) -> Dict[str, Any]:
     """Handle converting an image to video using Kling 2.1"""
@@ -870,7 +870,7 @@ async def _handle_image_generation(chat_id: int, prompt: str, user_id: str = Non
             )
         return {"ok": False, "error": error_msg}
 
-async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, request_id: str, user_prompt: str, action_type: str) -> Dict[str, Any]:
+async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, request_id: str, user_prompt: str, action_type: str, user_id: str = None) -> Dict[str, Any]:
     """Handle API result polling and response for both editing and generation"""
     # Poll for result
     result = await _poll_result(polling_url, request_id)
