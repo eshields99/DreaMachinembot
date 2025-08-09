@@ -24,79 +24,81 @@ export default function App() {
 
   if (isLoggedIn) {
     return (
-      <div className="mobile-frame">
-        <div style={styles.header}>
-          <h1 style={styles.headerTitle}>Dream Machine</h1>
-          <button onClick={handleLogout} style={styles.logoutButton}>
-            Logout
-          </button>
-        </div>
+      <SafeAreaView style={styles.container}>
+        <StatusBar style="light" />
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Dream Machine</Text>
+          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
+            <Text style={styles.logoutText}>Logout</Text>
+          </TouchableOpacity>
+        </View>
         
-        <div style={styles.content}>
-          <h2 style={styles.welcomeText}>Welcome to your AI Art Gallery!</h2>
+        <ScrollView style={styles.content}>
+          <Text style={styles.welcomeText}>Welcome to your AI Art Gallery!</Text>
           
-          <div style={styles.statsContainer}>
-            <div style={styles.statBox}>
-              <div style={styles.statNumber}>∞</div>
-              <div style={styles.statLabel}>Images Generated</div>
-            </div>
-            <div style={styles.statBox}>
-              <div style={styles.statNumber}>∞</div>
-              <div style={styles.statLabel}>Images Edited</div>
-            </div>
-            <div style={styles.statBox}>
-              <div style={styles.statNumber}>∞</div>
-              <div style={styles.statLabel}>Videos Created</div>
-            </div>
-          </div>
+          <View style={styles.statsContainer}>
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>∞</Text>
+              <Text style={styles.statLabel}>Images Generated</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>∞</Text>
+              <Text style={styles.statLabel}>Images Edited</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statNumber}>∞</Text>
+              <Text style={styles.statLabel}>Videos Created</Text>
+            </View>
+          </View>
 
-          <h3 style={styles.sectionTitle}>Recent Creations</h3>
-          <div style={styles.galleryPlaceholder}>
-            <p style={styles.placeholderText}>
+          <Text style={styles.sectionTitle}>Recent Creations</Text>
+          <View style={styles.galleryPlaceholder}>
+            <Text style={styles.placeholderText}>
               Your AI artwork from @dreamgenie_art_bot will appear here!
-            </p>
-          </div>
+            </Text>
+          </View>
 
-          <button onClick={testBot} style={styles.testButton}>
-            Test Bot Connection
-          </button>
-        </div>
-      </div>
+          <TouchableOpacity onPress={testBot} style={styles.testButton}>
+            <Text style={styles.buttonText}>Test Bot Connection</Text>
+          </TouchableOpacity>
+        </ScrollView>
+      </SafeAreaView>
     );
   }
 
   return (
-    <div className="mobile-frame">
-      <div style={styles.content}>
-        <h1 style={styles.title}>🎨 Dream Machine</h1>
-        <h2 style={styles.subtitle}>AI Art Gallery</h2>
+    <SafeAreaView style={styles.container}>
+      <StatusBar style="light" />
+      <ScrollView contentContainerStyle={styles.content}>
+        <Text style={styles.title}>🎨 Dream Machine</Text>
+        <Text style={styles.subtitle}>AI Art Gallery</Text>
         
-        <p style={styles.description}>
+        <Text style={styles.description}>
           Connect with your Telegram bot to view all your AI-generated artwork in one place.
-        </p>
+        </Text>
         
-        <div style={styles.features}>
-          <div style={styles.feature}>✓ View all your AI creations</div>
-          <div style={styles.feature}>✓ Organize your artwork gallery</div>
-          <div style={styles.feature}>✓ Track generation history</div>
-          <div style={styles.feature}>✓ Share your favorite pieces</div>
-        </div>
+        <View style={styles.features}>
+          <Text style={styles.feature}>✓ View all your AI creations</Text>
+          <Text style={styles.feature}>✓ Organize your artwork gallery</Text>
+          <Text style={styles.feature}>✓ Track generation history</Text>
+          <Text style={styles.feature}>✓ Share your favorite pieces</Text>
+        </View>
         
-        <button onClick={handleLogin} style={styles.loginButton}>
-          Login with Telegram
-        </button>
+        <TouchableOpacity onPress={handleLogin} style={styles.loginButton}>
+          <Text style={styles.buttonText}>Login with Telegram</Text>
+        </TouchableOpacity>
 
-        <button onClick={testBot} style={styles.testButton}>
-          Check Bot Status
-        </button>
-      </div>
-    </div>
+        <TouchableOpacity onPress={testBot} style={styles.testButton}>
+          <Text style={styles.buttonText}>Check Bot Status</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
-const styles = {
+const styles = StyleSheet.create({
   container: {
-    minHeight: '100vh',
+    flex: 1,
     backgroundColor: '#000',
   },
   header: {
@@ -113,19 +115,17 @@ const styles = {
   },
   logoutButton: {
     backgroundColor: '#333',
-    padding: '8px 15px',
-    borderRadius: '15px',
-    border: 'none',
-    color: '#fff',
-    cursor: 'pointer',
+    paddingHorizontal: 15,
+    paddingVertical: 8,
+    borderRadius: 15,
   },
   logoutText: {
     color: '#fff',
     fontSize: 14,
   },
   content: {
-    minHeight: '100vh',
-    padding: '20px',
+    flex: 1,
+    padding: 20,
   },
   title: {
     fontSize: 36,
@@ -169,12 +169,12 @@ const styles = {
     marginBottom: 30,
   },
   statBox: {
-    textAlign: 'center',
+    alignItems: 'center',
     backgroundColor: '#111',
-    padding: '15px',
-    borderRadius: '10px',
+    padding: 15,
+    borderRadius: 10,
     flex: 1,
-    margin: '0 5px',
+    marginHorizontal: 5,
   },
   statNumber: {
     fontSize: 24,
@@ -207,28 +207,21 @@ const styles = {
   },
   loginButton: {
     backgroundColor: '#007AFF',
-    padding: '15px 30px',
-    borderRadius: '25px',
-    marginBottom: '15px',
-    border: 'none',
-    color: '#fff',
-    fontSize: '16px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    width: '100%',
-    maxWidth: '300px',
+    padding: 15,
+    borderRadius: 25,
+    marginBottom: 15,
+    alignItems: 'center',
   },
   testButton: {
     backgroundColor: '#333',
-    padding: '15px 30px',
-    borderRadius: '25px',
-    marginBottom: '15px',
-    border: 'none',
-    color: '#fff',
-    fontSize: '16px',
-    fontWeight: '600',
-    cursor: 'pointer',
-    width: '100%',
-    maxWidth: '300px',
+    padding: 15,
+    borderRadius: 25,
+    marginBottom: 15,
+    alignItems: 'center',
   },
-};
+  buttonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+});
