@@ -23,7 +23,7 @@ args = "Web App"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "Expo Mobile App"
+args = "Expo Production Test"
 
 [[workflows.workflow]]
 name = "Telegram Bot"
@@ -47,15 +47,15 @@ args = "PORT=3000 node app-server.js"
 waitForPort = 3000
 
 [[workflows.workflow]]
-name = "Expo Mobile App"
+name = "Expo Production Test"
 author = "agent"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd DreamMachine && npx expo start --clear"
 
 [workflows.workflow.metadata]
 outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd DreamMachine && npx expo start --clear --no-dev --minify --port 8082"
 
 [[ports]]
 localPort = 3000

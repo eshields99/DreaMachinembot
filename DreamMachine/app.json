@@ -16,21 +16,13 @@
     ],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.dreammachine.app",
-      "buildNumber": "1.0.0"
+      "bundleIdentifier": "com.dreammachine.app"
     },
     "android": {
-      "package": "com.dreammachine.app",
-      "versionCode": 1
+      "package": "com.dreammachine.app"
     },
     "web": {
       "favicon": "./assets/favicon.png"
-    },
-    "plugins": [],
-    "extra": {
-      "eas": {
-        "projectId": "your-project-id"
-      }
     }
   }
 }
