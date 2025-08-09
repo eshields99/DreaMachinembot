@@ -9,9 +9,16 @@ from aiogram import Bot
 from aiogram.types import BufferedInputFile
 import fal_client
 
-# Database storage - the bot runs independently from the web app database
-# User activity tracking could be added later via API calls to the web app
-storage = None
+# Database integration - use HTTP requests to web app API
+try:
+    import requests
+    # Test web app connectivity
+    response = requests.get(f"http://localhost:3000/api/test", timeout=5)
+    DATABASE_ENABLED = response.status_code == 200
+    print("✅ Database connection available" if DATABASE_ENABLED else "⚠️ Database not available, running without user tracking")
+except Exception as e:
+    DATABASE_ENABLED = False
+    print(f"⚠️ Database not available: {e}, running without user tracking")
 
 # ====== CONFIG ======
 BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DVTh6vE")
@@ -23,6 +30,7 @@ KONTEXT_ENDPOINT = os.getenv("KONTEXT_ENDPOINT", "https://api.bfl.ai/v1/flux-kon
 FLUX_PRO_ENDPOINT = os.getenv("FLUX_PRO_ENDPOINT", "https://api.bfl.ai/v1/flux-pro-1.1")
 TOGETHER_ENDPOINT = os.getenv("TOGETHER_ENDPOINT", "https://api.together.xyz/v1/images/generations")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "magic-door-42")
+WEBAPP_URL = os.getenv("WEBAPP_URL", "http://localhost:3000")
 
 if not BOT_TOKEN:
     raise RuntimeError("Missing TG_BOT_TOKEN in environment")
@@ -62,6 +70,55 @@ async def _image_to_b64(url: str) -> str:
     """Convert image from URL to base64 string"""
     data = await _download_bytes(url)
     return base64.b64encode(data).decode()
+
+async def _get_or_create_user(telegram_id: str, first_name: str = None, last_name: str = None):
+    """Get or create user by Telegram ID and return user ID"""
+    if not DATABASE_ENABLED:
+        return None
+        
+    try:
+        # Use web app API for user management
+        user_data = {
+            "telegram_id": telegram_id,
+            "first_name": first_name or "",
+            "last_name": last_name or "",
+        }
+        response = requests.post(f"{WEBAPP_URL}/api/users", json=user_data, timeout=5)
+        if response.status_code in [200, 201]:
+            user = response.json()
+            print(f"User ready: {user.get('id')} for Telegram ID: {telegram_id}")
+            return user.get('id')
+        else:
+            print(f"Failed to get/create user: {response.status_code}")
+            return None
+    except Exception as e:
+        print(f"Error getting/creating user: {e}")
+        return None
+
+async def _save_artwork(user_id: str, prompt: str, image_url: str, artwork_type: str, telegram_message_id: str = None):
+    """Save artwork to database"""
+    if not DATABASE_ENABLED or not user_id:
+        return None
+        
+    try:
+        artwork_data = {
+            "user_id": user_id,
+            "prompt": prompt,
+            "image_url": image_url,
+            "type": artwork_type,
+            "telegram_message_id": telegram_message_id,
+        }
+        response = requests.post(f"{WEBAPP_URL}/api/artworks", json=artwork_data, timeout=5)
+        if response.status_code == 201:
+            artwork = response.json()
+            print(f"Saved artwork: {artwork.get('id')} for user: {user_id}")
+            return artwork
+        else:
+            print(f"Failed to save artwork: {response.status_code}")
+            return None
+    except Exception as e:
+        print(f"Error saving artwork: {e}")
+        return None
 
 async def _submit_kontext(prompt: str, input_image_b64: str) -> Dict[str, Any]:
     """Submit image editing job to Flux Kontext API"""
@@ -354,6 +411,17 @@ async def telegram_webhook(request: Request):
     chat_id = chat.get("id")
     message_id = message.get("message_id")
     
+    # Extract user information for database tracking
+    from_user = message.get("from") or {}
+    telegram_id = str(from_user.get("id")) if from_user.get("id") else None
+    first_name = from_user.get("first_name")
+    last_name = from_user.get("last_name")
+    
+    # Get or create user in database
+    user_id = None
+    if telegram_id:
+        user_id = await _get_or_create_user(telegram_id, first_name, last_name)
+    
     # Prevent processing duplicate messages
     if message_id and message_id in processed_messages:
         return {"ok": True}
@@ -411,7 +479,7 @@ async def telegram_webhook(request: Request):
             
             if replied_from.get("is_bot") and replied_photos and chat_id:
                 # This is a reply to a bot-generated image - edit it!
-                return await _handle_reply_edit(chat_id, replied_photos, reply_text)
+                return await _handle_reply_edit(chat_id, replied_photos, reply_text, user_id)
     
     # Check if message has photos or just text
     photos = message.get("photo") or []
@@ -421,7 +489,7 @@ async def telegram_webhook(request: Request):
     # Route 1: Photo with caption = Image Editing (Flux Kontext)
     if photos and caption:
         if chat_id:
-            return await _handle_image_editing(chat_id, photos, caption)
+            return await _handle_image_editing(chat_id, photos, caption, user_id)
         return {"ok": True}
     
     # Route 2: Just text = Check if video or image generation
@@ -431,10 +499,10 @@ async def telegram_webhook(request: Request):
             # Check if user wants video generation
             if _should_use_kling_model(text_only):
                 print("Routing to video generation")  # Debug logging
-                return await _handle_video_generation(chat_id, text_only)
+                return await _handle_video_generation(chat_id, text_only, user_id)
             else:
                 print("Routing to image generation")  # Debug logging
-                return await _handle_image_generation(chat_id, text_only)
+                return await _handle_image_generation(chat_id, text_only, user_id)
         return {"ok": True}
     
     # Route 3: Photo without caption
@@ -461,12 +529,12 @@ async def telegram_webhook(request: Request):
             )
         return {"ok": True}
 
-async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str) -> Dict[str, Any]:
+async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str, user_id: str = None) -> Dict[str, Any]:
     """Handle editing a generated image via reply or converting to video"""
     
     # Check if user wants to convert image to video
     if _should_use_image_to_video(edit_prompt):
-        return await _handle_image_to_video(chat_id, photos, edit_prompt)
+        return await _handle_image_to_video(chat_id, photos, edit_prompt, user_id)
     
     # Otherwise, proceed with normal image editing
     # Send processing message
@@ -526,7 +594,7 @@ async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str) -> Di
     # Poll for result and handle response
     return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit")
 
-async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dict[str, Any]:
+async def _handle_image_to_video(chat_id: int, photos: list, prompt: str, user_id: str = None) -> Dict[str, Any]:
     """Handle converting an image to video using Kling 2.1"""
     
     # Send processing message
@@ -649,7 +717,7 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
             )
         return {"ok": False, "error": error_msg}
 
-async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dict[str, Any]:
+async def _handle_image_editing(chat_id: int, photos: list, caption: str, user_id: str = None) -> Dict[str, Any]:
     """Handle image editing with Flux Kontext"""
     
     # Send processing message
@@ -709,7 +777,7 @@ async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dic
     # Poll for result and handle response
     return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, caption, "edit")
 
-async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
+async def _handle_image_generation(chat_id: int, prompt: str, user_id: str = None) -> Dict[str, Any]:
     """Handle text-to-image generation with intelligent model selection"""
     
     # Determine which model to use based on prompt content
@@ -895,12 +963,27 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
             parse_mode="Markdown"
         )
         
-        # Database integration can be added later via API calls to web app
-        # For now, bot works independently for image generation/editing
+        # Save artwork to database if user tracking is available
+        if user_id and db_available:
+            try:
+                artwork_data = {
+                    "user_id": user_id,
+                    "prompt": user_prompt,
+                    "image_url": final_url,
+                    "type": artwork_type,
+                    "telegram_message_id": str(message.message_id) if message else None
+                }
+                response = requests.post(f"{WEBAPP_URL}/api/artworks", json=artwork_data, timeout=5)
+                if response.status_code == 201:
+                    print(f"✅ Artwork saved for user {user_id}")
+                else:
+                    print(f"⚠️ Failed to save artwork: {response.status_code}")
+            except Exception as e:
+                print(f"⚠️ Database save error: {e}")
     
     return {"ok": True}
 
-async def _handle_video_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
+async def _handle_video_generation(chat_id: int, prompt: str, user_id: str = None) -> Dict[str, Any]:
     """Handle video generation with Kling 2.1 via Fal AI"""
     
     # Send processing message

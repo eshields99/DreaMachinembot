@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dream Machine - Login with Telegram</title>
+    <script src="https://telegram.org/js/telegram-widget.js?22" data-telegram-login="dreamgenie_art_bot" data-size="large" data-auth-url="/auth/telegram" data-request-access="write"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .login-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 400px;
+            width: 90%;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        .logo {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 1.8rem;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            line-height: 1.5;
+        }
+        
+        .telegram-login {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+        }
+        
+        .features {
+            text-align: left;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+        }
+        
+        .feature {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            color: #555;
+        }
+        
+        .feature-icon {
+            margin-right: 10px;
+            font-size: 1.2rem;
+        }
+        
+        .note {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="logo">🎨</div>
+        <h1>Dream Machine</h1>
+        <p class="subtitle">Your AI art gallery awaits. Login with Telegram to see all your generated masterpieces in one place.</p>
+        
+        <div class="telegram-login">
+            <script async src="https://telegram.org/js/telegram-widget.js?22" 
+                    data-telegram-login="dreamgenie_art_bot" 
+                    data-size="large" 
+                    data-auth-url="/auth/telegram" 
+                    data-request-access="write">
+            </script>
+        </div>
+        
+        <div class="features">
+            <div class="feature">
+                <span class="feature-icon">📱</span>
+                <span>Connect your Telegram account</span>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">🖼️</span>
+                <span>View all your AI-generated artwork</span>
+            </div>
+            <div class="feature">
+                <span class="feature-icon">💫</span>
+                <span>Manage your generations and subscriptions</span>
+            </div>
+        </div>
+        
+        <div class="note">
+            <strong>📱 New to our bot?</strong><br>
+            Search for @dreamgenie_art_bot on Telegram to start creating amazing AI art!
+        </div>
+    </div>
+</body>
+</html>

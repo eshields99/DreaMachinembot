@@ -20,7 +20,7 @@ app.get("*", (req, res) => {
   res.sendFile(join(__dirname, "../client/dist", "index.html"));
 });
 
-const port = parseInt(process.env.PORT || '5000');
+const port = parseInt(process.env.PORT || '3000');
 app.listen(port, "0.0.0.0", () => {
-  console.log(`Dream Machine server running on port ${port}`);
+  console.log(`Dream Machine app running on port ${port}`);
 });
