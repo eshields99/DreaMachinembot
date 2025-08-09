@@ -26,12 +26,12 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Enhanced keyword detection for human subjects (person, face, portrait, etc.)
   - Support for realistic style requests (photorealistic, hyper real, professional photo)
   - Seamless integration with existing workflow - users see which model is being used
-- **NEW: Google Veo 3 Video Generation (January 9, 2025)**
-  - Added Google Gemini API integration with Veo 3 video generation model
-  - Intelligent prompt detection: automatically routes video requests to Veo 3
+- **NEW: Kling 2.1 Video Generation via Fal AI (January 9, 2025)**
+  - Added Fal AI integration with Kling 2.1 video generation model
+  - Intelligent prompt detection: automatically routes video requests to Kling 2.1
   - Support for cinematic video creation with natural language prompts
   - Video generation keywords: video, film, movie, cinematic, animation, time-lapse
-  - Videos processed in 2-5 minutes with proper timeout handling
+  - Faster and more cost-effective than Google Veo 3 (1-3 minutes processing)
 
 # User Preferences
 
@@ -62,11 +62,11 @@ The system integrates with multiple AI APIs for comprehensive multimedia generat
 4. Flux Krea for realistic human/portrait generation (instant results)
 5. Sending generated images back to users
 
-### Video Generation (Google Veo 3)
+### Video Generation (Kling 2.1 via Fal AI)
 1. Detecting video-related keywords in prompts
-2. Submitting requests to Google Gemini API with Veo 3 model
-3. Long-form video generation with 2-5 minute processing times
-4. Automatic file cleanup and video delivery to users
+2. Submitting requests to Fal AI with Kling 2.1 model
+3. High-quality video generation with 1-3 minute processing times
+4. Direct video URL delivery to users
 
 All pipelines feature intelligent message routing, content safety filtering, and comprehensive error handling. The system supports reply-to-edit functionality and displays which AI model is being used for transparency.
 
@@ -95,10 +95,10 @@ High-performance text-to-image generation service. Delivers 6x faster generation
 ### Flux Krea Dev Model (via Together AI)
 Specialized model for realistic human and portrait generation. Accessed through Together AI's API for instant results without polling. Automatically selected when prompts contain human-related keywords (person, face, portrait) or realistic style requests (photorealistic, hyper real, professional photo).
 
-### Google Veo 3 Video Generation (via Gemini API)
-Advanced video generation model accessed through Google's Gemini API. Automatically selected when prompts contain video-related keywords (video, film, movie, cinematic, animation). Generates high-quality video content with 2-5 minute processing times and supports complex scene descriptions.
+### Kling 2.1 Video Generation (via Fal AI)
+Advanced video generation model accessed through Fal AI's API. Automatically selected when prompts contain video-related keywords (video, film, movie, cinematic, animation). Generates high-quality video content with 1-3 minute processing times and supports complex scene descriptions. More cost-effective alternative to Google Veo 3.
 
-All APIs require authentication via API key. BFL APIs feature polling-based result retrieval, Together AI provides immediate responses, and Google Veo 3 uses operation-based polling with extended timeouts. Comprehensive error handling and content safety filtering implemented across all models.
+All APIs require authentication via API key. BFL APIs feature polling-based result retrieval, Together AI provides immediate responses, and Fal AI uses async job submission with result polling. Comprehensive error handling and content safety filtering implemented across all models.
 
 ## HTTP Client (httpx)
 Async HTTP client library for all external API communications, with comprehensive timeout and error handling for reliable service integration.
