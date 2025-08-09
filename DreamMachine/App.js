@@ -1,20 +1,25 @@
 import React, { useState } from 'react';
+import { StatusBar } from 'expo-status-bar';
+import { StyleSheet, Text, View, SafeAreaView, TouchableOpacity, Alert, ScrollView } from 'react-native';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   const handleLogin = () => {
     setIsLoggedIn(true);
-    alert("Success! Login simulated! In the real app, this would use Telegram authentication.");
+    Alert.alert("Success!", "Login simulated! In the real app, this would use Telegram authentication.");
   };
 
   const handleLogout = () => {
     setIsLoggedIn(false);
-    alert("Logged Out: You have been logged out.");
+    Alert.alert("Logged Out", "You have been logged out.");
   };
 
   const testBot = () => {
-    alert("Telegram Bot Status\n\nYour @dreamgenie_art_bot is fully operational!\n\n✓ AI Image Generation\n✓ Image Editing\n✓ Video Creation\n✓ Database Integration");
+    Alert.alert(
+      "Telegram Bot Status", 
+      "Your @dreamgenie_art_bot is fully operational!\n\n✓ AI Image Generation\n✓ Image Editing\n✓ Video Creation\n✓ Database Integration"
+    );
   };
 
   if (isLoggedIn) {
