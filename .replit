@@ -55,6 +55,9 @@ task = "shell.exec"
 args = "cd DreamMachine && npx expo start --web --port 8081"
 waitForPort = 8081
 
+[workflows.workflow.metadata]
+outputType = "webview"
+
 [[ports]]
 localPort = 3000
 externalPort = 3000
