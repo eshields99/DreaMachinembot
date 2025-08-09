@@ -1,54 +1,48 @@
 import React from 'react';
-import { NavigationContainer } from '@react-navigation/native';
-import { createStackNavigator } from '@react-navigation/stack';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet } from 'react-native';
-import 'react-native-gesture-handler';
-
-// Import screens and context
-import { AuthProvider } from './src/contexts/AuthContext';
-import LandingScreen from './src/screens/LandingScreen';
-import DashboardScreen from './src/screens/DashboardScreen';
-
-const Stack = createStackNavigator();
+import { StyleSheet, Text, View, SafeAreaView } from 'react-native';
 
 export default function App() {
   return (
-    <AuthProvider>
-      <NavigationContainer>
-        <StatusBar style="light" backgroundColor="#000000" />
-        <Stack.Navigator
-          initialRouteName="Landing"
-          screenOptions={{
-            headerShown: false,
-            cardStyle: { backgroundColor: '#000000' },
-            animationEnabled: true,
-            animationTypeForReplace: 'push',
-          }}
-        >
-          <Stack.Screen 
-            name="Landing" 
-            component={LandingScreen}
-            options={{
-              animationTypeForReplace: 'pop',
-            }}
-          />
-          <Stack.Screen 
-            name="Dashboard" 
-            component={DashboardScreen}
-            options={{
-              gestureEnabled: false, // Disable swipe back from dashboard
-            }}
-          />
-        </Stack.Navigator>
-      </NavigationContainer>
-    </AuthProvider>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.content}>
+        <Text style={styles.title}>Dream Machine</Text>
+        <Text style={styles.subtitle}>iOS App Test</Text>
+        <Text style={styles.description}>
+          If you can see this screen, the app is working!
+        </Text>
+      </View>
+      <StatusBar style="light" />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#000000',
+    backgroundColor: '#000',
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  title: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginBottom: 10,
+  },
+  subtitle: {
+    fontSize: 20,
+    color: '#888',
+    marginBottom: 20,
+  },
+  description: {
+    fontSize: 16,
+    color: '#ccc',
+    textAlign: 'center',
+    lineHeight: 24,
   },
 });

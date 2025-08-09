@@ -55,7 +55,7 @@ outputType = "console"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd DreamMachine && npx expo start --port 19000"
+args = "cd DreamMachine && npx expo start --lan --port 19000"
 waitForPort = 19000
 
 [[ports]]
