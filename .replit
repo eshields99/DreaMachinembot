@@ -23,11 +23,7 @@ args = "Web App"
 
 [[workflows.workflow.tasks]]
 task = "workflow.run"
-args = "iOS Mobile Preview"
-
-[[workflows.workflow.tasks]]
-task = "workflow.run"
-args = "iOS Mobile App"
+args = "Expo Mobile App"
 
 [[workflows.workflow]]
 name = "Telegram Bot"
@@ -51,28 +47,15 @@ args = "PORT=3000 node app-server.js"
 waitForPort = 3000
 
 [[workflows.workflow]]
-name = "iOS Mobile Preview"
-author = "agent"
-
-[workflows.workflow.metadata]
-outputType = "webview"
-
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd DreamMachine && python3 -m http.server 19002 --directory web"
-waitForPort = 19002
-
-[[workflows.workflow]]
-name = "iOS Mobile App"
+name = "Expo Mobile App"
 author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "cd DreamMachine && npx expo start --web --port 19001"
-waitForPort = 19001
+args = "cd DreamMachine && npx expo start --clear --lan"
 
 [workflows.workflow.metadata]
-outputType = "webview"
+outputType = "console"
 
 [[ports]]
 localPort = 3000
