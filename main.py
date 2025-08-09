@@ -964,7 +964,7 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
         )
         
         # Save artwork to database if user tracking is available
-        if user_id and db_available:
+        if user_id and DATABASE_ENABLED:
             try:
                 artwork_data = {
                     "user_id": user_id,

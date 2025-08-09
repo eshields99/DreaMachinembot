@@ -1,50 +1,21 @@
 {
   "expo": {
     "name": "Dream Machine",
-    "slug": "dream-machine",
+    "slug": "dreammachine",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
-    "description": "Create amazing AI art with Dream Machine. Generate and edit images using advanced AI technology.",
     "splash": {
-      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#000000"
     },
-    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.dreammachine.app",
-      "buildNumber": "1.0.0",
-      "infoPlist": {
-        "UIBackgroundModes": ["background-processing"],
-        "NSCameraUsageDescription": "This app uses the camera to capture images for AI art generation.",
-        "NSPhotoLibraryUsageDescription": "This app accesses your photo library to select images for AI art generation."
-      }
+      "bundleIdentifier": "com.dreammachine.app"
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#000000"
-      },
-      "edgeToEdgeEnabled": true,
-      "package": "com.dreammachine.app",
-      "versionCode": 1,
-      "permissions": [
-        "CAMERA",
-        "READ_EXTERNAL_STORAGE",
-        "WRITE_EXTERNAL_STORAGE"
-      ]
+      "package": "com.dreammachine.app"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
-    "extra": {
-      "eas": {
-        "projectId": "dream-machine-ai-art"
-      }
-    }
+    "platforms": ["ios", "android"]
   }
 }
