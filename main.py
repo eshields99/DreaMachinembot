@@ -164,7 +164,7 @@ async def _submit_kling_video(prompt: str) -> Dict[str, Any]:
             arguments={
                 "prompt": prompt,
                 "aspect_ratio": "16:9",
-                "duration": "5s"  # 5 second video
+                "duration": 5  # 5 second video (integer, not string)
             }
         )
         
