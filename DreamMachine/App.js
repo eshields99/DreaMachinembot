@@ -1,105 +1,97 @@
 import React, { useState } from 'react';
-import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View, SafeAreaView, TouchableOpacity, Alert, ScrollView } from 'react-native';
 
 export default function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
   const handleLogin = () => {
     setIsLoggedIn(true);
-    Alert.alert("Success!", "Login simulated! In the real app, this would use Telegram authentication.");
+    alert("Success! Login simulated! In the real app, this would use Telegram authentication.");
   };
 
   const handleLogout = () => {
     setIsLoggedIn(false);
-    Alert.alert("Logged Out", "You have been logged out.");
+    alert("Logged Out: You have been logged out.");
   };
 
   const testBot = () => {
-    Alert.alert(
-      "Telegram Bot Status", 
-      "Your @dreamgenie_art_bot is fully operational!\n\n✓ AI Image Generation\n✓ Image Editing\n✓ Video Creation\n✓ Database Integration"
-    );
+    alert("Telegram Bot Status\n\nYour @dreamgenie_art_bot is fully operational!\n\n✓ AI Image Generation\n✓ Image Editing\n✓ Video Creation\n✓ Database Integration");
   };
 
   if (isLoggedIn) {
     return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Dream Machine</Text>
-          <TouchableOpacity onPress={handleLogout} style={styles.logoutButton}>
-            <Text style={styles.logoutText}>Logout</Text>
-          </TouchableOpacity>
-        </View>
+      <div className="mobile-frame">
+        <div style={styles.header}>
+          <h1 style={styles.headerTitle}>Dream Machine</h1>
+          <button onClick={handleLogout} style={styles.logoutButton}>
+            Logout
+          </button>
+        </div>
         
-        <ScrollView style={styles.content}>
-          <Text style={styles.welcomeText}>Welcome to your AI Art Gallery!</Text>
+        <div style={styles.content}>
+          <h2 style={styles.welcomeText}>Welcome to your AI Art Gallery!</h2>
           
-          <View style={styles.statsContainer}>
-            <View style={styles.statBox}>
-              <Text style={styles.statNumber}>∞</Text>
-              <Text style={styles.statLabel}>Images Generated</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statNumber}>∞</Text>
-              <Text style={styles.statLabel}>Images Edited</Text>
-            </View>
-            <View style={styles.statBox}>
-              <Text style={styles.statNumber}>∞</Text>
-              <Text style={styles.statLabel}>Videos Created</Text>
-            </View>
-          </View>
+          <div style={styles.statsContainer}>
+            <div style={styles.statBox}>
+              <div style={styles.statNumber}>∞</div>
+              <div style={styles.statLabel}>Images Generated</div>
+            </div>
+            <div style={styles.statBox}>
+              <div style={styles.statNumber}>∞</div>
+              <div style={styles.statLabel}>Images Edited</div>
+            </div>
+            <div style={styles.statBox}>
+              <div style={styles.statNumber}>∞</div>
+              <div style={styles.statLabel}>Videos Created</div>
+            </div>
+          </div>
 
-          <Text style={styles.sectionTitle}>Recent Creations</Text>
-          <View style={styles.galleryPlaceholder}>
-            <Text style={styles.placeholderText}>
+          <h3 style={styles.sectionTitle}>Recent Creations</h3>
+          <div style={styles.galleryPlaceholder}>
+            <p style={styles.placeholderText}>
               Your AI artwork from @dreamgenie_art_bot will appear here!
-            </Text>
-          </View>
+            </p>
+          </div>
 
-          <TouchableOpacity onPress={testBot} style={styles.testButton}>
-            <Text style={styles.buttonText}>Test Bot Connection</Text>
-          </TouchableOpacity>
-        </ScrollView>
-        
-        <StatusBar style="light" />
-      </SafeAreaView>
+          <button onClick={testBot} style={styles.testButton}>
+            Test Bot Connection
+          </button>
+        </div>
+      </div>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>🎨 Dream Machine</Text>
-        <Text style={styles.subtitle}>AI Art Gallery</Text>
+    <div className="mobile-frame">
+      <div style={styles.content}>
+        <h1 style={styles.title}>🎨 Dream Machine</h1>
+        <h2 style={styles.subtitle}>AI Art Gallery</h2>
         
-        <Text style={styles.description}>
+        <p style={styles.description}>
           Connect with your Telegram bot to view all your AI-generated artwork in one place.
-        </Text>
+        </p>
         
-        <View style={styles.features}>
-          <Text style={styles.feature}>✓ View all your AI creations</Text>
-          <Text style={styles.feature}>✓ Organize your artwork gallery</Text>
-          <Text style={styles.feature}>✓ Track generation history</Text>
-          <Text style={styles.feature}>✓ Share your favorite pieces</Text>
-        </View>
+        <div style={styles.features}>
+          <div style={styles.feature}>✓ View all your AI creations</div>
+          <div style={styles.feature}>✓ Organize your artwork gallery</div>
+          <div style={styles.feature}>✓ Track generation history</div>
+          <div style={styles.feature}>✓ Share your favorite pieces</div>
+        </div>
         
-        <TouchableOpacity onPress={handleLogin} style={styles.loginButton}>
-          <Text style={styles.buttonText}>Login with Telegram</Text>
-        </TouchableOpacity>
+        <button onClick={handleLogin} style={styles.loginButton}>
+          Login with Telegram
+        </button>
 
-        <TouchableOpacity onPress={testBot} style={styles.testButton}>
-          <Text style={styles.buttonText}>Check Bot Status</Text>
-        </TouchableOpacity>
-      </View>
-      <StatusBar style="light" />
-    </SafeAreaView>
+        <button onClick={testBot} style={styles.testButton}>
+          Check Bot Status
+        </button>
+      </div>
+    </div>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = {
   container: {
-    flex: 1,
+    minHeight: '100vh',
     backgroundColor: '#000',
   },
   header: {
@@ -116,17 +108,19 @@ const styles = StyleSheet.create({
   },
   logoutButton: {
     backgroundColor: '#333',
-    paddingHorizontal: 15,
-    paddingVertical: 8,
-    borderRadius: 15,
+    padding: '8px 15px',
+    borderRadius: '15px',
+    border: 'none',
+    color: '#fff',
+    cursor: 'pointer',
   },
   logoutText: {
     color: '#fff',
     fontSize: 14,
   },
   content: {
-    flex: 1,
-    padding: 20,
+    minHeight: '100vh',
+    padding: '20px',
   },
   title: {
     fontSize: 36,
@@ -170,12 +164,12 @@ const styles = StyleSheet.create({
     marginBottom: 30,
   },
   statBox: {
-    alignItems: 'center',
+    textAlign: 'center',
     backgroundColor: '#111',
-    padding: 15,
-    borderRadius: 10,
+    padding: '15px',
+    borderRadius: '10px',
     flex: 1,
-    marginHorizontal: 5,
+    margin: '0 5px',
   },
   statNumber: {
     fontSize: 24,
@@ -208,22 +202,28 @@ const styles = StyleSheet.create({
   },
   loginButton: {
     backgroundColor: '#007AFF',
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    borderRadius: 25,
-    marginBottom: 15,
+    padding: '15px 30px',
+    borderRadius: '25px',
+    marginBottom: '15px',
+    border: 'none',
+    color: '#fff',
+    fontSize: '16px',
+    fontWeight: '600',
+    cursor: 'pointer',
+    width: '100%',
+    maxWidth: '300px',
   },
   testButton: {
     backgroundColor: '#333',
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    borderRadius: 25,
-    marginBottom: 15,
-  },
-  buttonText: {
+    padding: '15px 30px',
+    borderRadius: '25px',
+    marginBottom: '15px',
+    border: 'none',
     color: '#fff',
-    fontSize: 16,
+    fontSize: '16px',
     fontWeight: '600',
-    textAlign: 'center',
+    cursor: 'pointer',
+    width: '100%',
+    maxWidth: '300px',
   },
-});
+};
