@@ -19,6 +19,12 @@
     "platforms": ["ios", "android"],
     "packagerOpts": {
       "config": "metro.config.js"
-    }
+    },
+    "developmentClient": {
+      "silentLaunch": false
+    },
+    "plugins": [
+      "expo-dev-client"
+    ]
   }
 }
