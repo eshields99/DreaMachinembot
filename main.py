@@ -92,21 +92,27 @@ async def _submit_flux_pro(prompt: str) -> Dict[str, Any]:
 
 async def _submit_krea_model(prompt: str) -> Dict[str, Any]:
     """Submit text-to-image generation job to Flux Krea model via Together AI for realistic people/faces"""
+    print(f"Submitting to Krea model: {prompt}")  # Debug logging
     payload = {
         "model": "black-forest-labs/FLUX.1-krea-dev",
         "prompt": prompt
     }
     headers = {"Authorization": f"Bearer {TOGETHER_API_KEY}", "Content-Type": "application/json"}
     async with httpx.AsyncClient(timeout=120) as cl:
-        r = await cl.post(TOGETHER_ENDPOINT, headers=headers, json=payload)
-        r.raise_for_status()
-        response_data = r.json()
-        # Convert Together AI response format to match BFL format
-        if "data" in response_data and len(response_data["data"]) > 0:
-            image_url = response_data["data"][0].get("url")
-            if image_url:
-                return {"status": "Ready", "result": {"sample": image_url}}
-        return {"status": "Error", "error": "No image generated"}
+        try:
+            r = await cl.post(TOGETHER_ENDPOINT, headers=headers, json=payload)
+            r.raise_for_status()
+            response_data = r.json()
+            print(f"Krea model response: {response_data}")  # Debug logging
+            # Convert Together AI response format to match BFL format
+            if "data" in response_data and len(response_data["data"]) > 0:
+                image_url = response_data["data"][0].get("url")
+                if image_url:
+                    return {"status": "Ready", "result": {"sample": image_url}}
+            return {"status": "Error", "error": "No image generated"}
+        except Exception as e:
+            print(f"Krea model error: {e}")  # Debug logging
+            return {"status": "Error", "error": str(e)}
 
 def _should_use_krea_model(prompt: str) -> bool:
     """Determine if prompt should use Krea model for realistic human generation"""
@@ -421,10 +427,13 @@ async def telegram_webhook(request: Request):
     # Route 2: Just text = Check if video or image generation
     elif text_only and not photos:
         if chat_id:
+            print(f"Text-only message received: '{text_only}'")  # Debug logging
             # Check if user wants video generation
             if _should_use_kling_model(text_only):
+                print("Routing to video generation")  # Debug logging
                 return await _handle_video_generation(chat_id, text_only)
             else:
+                print("Routing to image generation")  # Debug logging
                 return await _handle_image_generation(chat_id, text_only)
         return {"ok": True}
     
@@ -733,16 +742,29 @@ async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
                     
                     # Download and send image
                     try:
+                        print(f"Downloading image from Krea: {image_url}")
                         image_data = await _download_bytes(image_url)
+                        print(f"Image downloaded, size: {len(image_data)} bytes")
+                        
                         await bot.send_photo(
                             chat_id,
                             BufferedInputFile(image_data, filename="krea_generated.jpg"),
                             caption=f"🎨 Generated with Flux Krea\n\n_{prompt}_",
                             parse_mode="Markdown"
                         )
+                        print("Krea image sent successfully!")
                         return {"ok": True}
                     except Exception as e:
-                        await bot.send_message(chat_id, f"❌ Error sending image: {e}")
+                        error_msg = f"Error sending Krea image: {e}"
+                        print(error_msg)
+                        if processing_msg:
+                            await bot.edit_message_text(
+                                text=f"❌ {error_msg}",
+                                chat_id=chat_id,
+                                message_id=processing_msg.message_id
+                            )
+                        else:
+                            await bot.send_message(chat_id, f"❌ {error_msg}")
                         return {"ok": False, "error": str(e)}
                 else:
                     raise RuntimeError("No image URL in Krea response")
