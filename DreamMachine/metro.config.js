@@ -2,7 +2,7 @@ const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
 
-// Remove web platform to avoid bundling issues
-config.resolver.platforms = ['ios', 'android', 'native'];
+// Include web platform for preview
+config.resolver.platforms = ['ios', 'android', 'native', 'web'];
 
 module.exports = config;

@@ -16,6 +16,9 @@
     "android": {
       "package": "com.dreammachine.app"
     },
-    "platforms": ["ios", "android"]
+    "platforms": ["ios", "android", "web"],
+    "web": {
+      "bundler": "metro"
+    }
   }
 }
