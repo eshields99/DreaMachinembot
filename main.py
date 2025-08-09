@@ -156,16 +156,24 @@ def _should_use_image_to_video(prompt: str) -> bool:
     """Determine if prompt should convert image to video using Kling 2.1"""
     prompt_lower = prompt.lower()
     
-    # Keywords that indicate image-to-video conversion
-    image_to_video_keywords = [
-        "turn this into a video", "make this a video", "convert to video", "animate this",
-        "make this move", "add motion", "make it moving", "video version", "animate it",
-        "turn into video", "make video from this", "convert this image", "bring to life",
-        "make this animated", "add movement", "create motion", "make it come alive",
-        "bring this to life", "make it alive", "give this life", "make it dynamic"
+    # Check for video-related keywords in replies to images
+    video_indicators = ["video", "animate", "animation", "motion", "move", "moving"]
+    conversion_indicators = ["make", "turn", "convert", "create", "generate", "bring"]
+    
+    # If prompt contains both video and conversion indicators, it's likely image-to-video
+    has_video = any(vid in prompt_lower for vid in video_indicators)
+    has_conversion = any(conv in prompt_lower for conv in conversion_indicators)
+    
+    # Also check for specific phrases
+    specific_phrases = [
+        "into a video", "into video", "to video", "as a video", "video version",
+        "animate this", "animate it", "make this move", "add motion", "add movement",
+        "bring to life", "bring this to life", "make it alive", "make it come alive"
     ]
     
-    return any(keyword in prompt_lower for keyword in image_to_video_keywords)
+    has_specific_phrase = any(phrase in prompt_lower for phrase in specific_phrases)
+    
+    return (has_video and has_conversion) or has_specific_phrase
 
 async def _submit_kling_video(prompt: str) -> Dict[str, Any]:
     """Submit video generation job to Kling 2.1 model via Fal AI"""
