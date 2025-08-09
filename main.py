@@ -561,7 +561,31 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
             
             # Download and send video
             try:
-                video_data = await _download_bytes(video_url)
+                # Update processing message to show download progress
+                if chat_id and processing_msg:
+                    await bot.edit_message_text(
+                        text="📥 Downloading video file...",
+                        chat_id=chat_id,
+                        message_id=processing_msg.message_id
+                    )
+                
+                # Download video with extended timeout for large files
+                print(f"Downloading video from: {video_url}")
+                async with httpx.AsyncClient(timeout=300) as client:  # 5 minute timeout
+                    response = await client.get(video_url)
+                    response.raise_for_status()
+                    video_data = response.content
+                
+                print(f"Video downloaded, size: {len(video_data)} bytes")
+                
+                # Update processing message to show sending progress
+                if chat_id and processing_msg:
+                    await bot.edit_message_text(
+                        text="📤 Sending video...",
+                        chat_id=chat_id,
+                        message_id=processing_msg.message_id
+                    )
+                
                 video_file = BufferedInputFile(video_data, filename="kling_video.mp4")
                 
                 if chat_id:
@@ -572,6 +596,8 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
                                f"Prompt: _{prompt}_",
                         parse_mode="Markdown"
                     )
+                
+                print("Video sent successfully!")
                 
                 # Delete processing message
                 if processing_msg:
@@ -584,9 +610,10 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
             
             except Exception as e:
                 error_msg = f"Could not send video: {e}"
+                print(f"Video sending error: {error_msg}")
                 if chat_id and processing_msg:
                     await bot.edit_message_text(
-                        text=f"❌ {error_msg}",
+                        text=f"❌ {error_msg}\n\n🔗 Direct link: {video_url}",
                         chat_id=chat_id,
                         message_id=processing_msg.message_id
                     )
