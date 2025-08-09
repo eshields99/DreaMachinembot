@@ -215,7 +215,8 @@ async def _handle_image_editing(chat_id: int, message: Dict[str, Any]) -> Dict[s
     except Exception as e:
         await bot.edit_message_text(
             f"❌ Could not download your image: {e}",
-            chat_id, processing_msg.message_id
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id
         )
         return {"ok": False, "error": str(e)}
     
@@ -232,7 +233,8 @@ async def _handle_image_editing(chat_id: int, message: Dict[str, Any]) -> Dict[s
         
         await bot.edit_message_text(
             "⏳ *Image submitted to AI. Processing...*",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         
@@ -241,7 +243,8 @@ async def _handle_image_editing(chat_id: int, message: Dict[str, Any]) -> Dict[s
         print(f"Kontext API Error: {error_msg}")
         await bot.edit_message_text(
             f"❌ *AI processing error:* {error_msg}",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         return {"ok": False, "error": error_msg}
@@ -272,7 +275,8 @@ async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
         
         await bot.edit_message_text(
             "⏳ *Request submitted to AI. Generating your image...*",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         
@@ -281,7 +285,8 @@ async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
         print(f"Flux Pro API Error: {error_msg}")
         await bot.edit_message_text(
             f"❌ *AI generation error:* {error_msg}",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         return {"ok": False, "error": error_msg}
@@ -309,7 +314,8 @@ async def _handle_reply_edit(chat_id: int, message: Dict[str, Any], reply_msg: D
     except Exception as e:
         await bot.edit_message_text(
             f"❌ Could not download the original image: {e}",
-            chat_id, processing_msg.message_id
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id
         )
         return {"ok": False, "error": str(e)}
     
@@ -326,7 +332,8 @@ async def _handle_reply_edit(chat_id: int, message: Dict[str, Any], reply_msg: D
         
         await bot.edit_message_text(
             "⏳ *Reply edit submitted to AI. Processing...*",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         
@@ -335,7 +342,8 @@ async def _handle_reply_edit(chat_id: int, message: Dict[str, Any], reply_msg: D
         print(f"Reply Edit - Kontext API Error: {error_msg}")
         await bot.edit_message_text(
             f"❌ *AI processing error:* {error_msg}",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         return {"ok": False, "error": error_msg}
@@ -365,14 +373,16 @@ async def _handle_api_result(chat_id: int, processing_msg: Any, polling_url: str
                     error_detail = result.get("result", {}).get("error", "Unknown error")
                     await bot.edit_message_text(
                         f"❌ *AI processing failed:* {error_detail}",
-                        chat_id, processing_msg.message_id,
+                        chat_id=chat_id, 
+                        message_id=processing_msg.message_id,
                         parse_mode="Markdown"
                     )
                     return {"ok": False, "error": error_detail}
                 elif poll_count >= max_polls:
                     await bot.edit_message_text(
                         "⏰ *AI processing timed out. Please try again.*",
-                        chat_id, processing_msg.message_id,
+                        chat_id=chat_id, 
+                        message_id=processing_msg.message_id,
                         parse_mode="Markdown"
                     )
                     return {"ok": False, "error": "Timeout"}
@@ -384,7 +394,8 @@ async def _handle_api_result(chat_id: int, processing_msg: Any, polling_url: str
             if poll_count >= 3:
                 await bot.edit_message_text(
                     f"❌ *Error checking AI status:* {e}",
-                    chat_id, processing_msg.message_id,
+                    chat_id=chat_id, 
+                    message_id=processing_msg.message_id,
                     parse_mode="Markdown"
                 )
                 return {"ok": False, "error": str(e)}
@@ -393,7 +404,8 @@ async def _handle_api_result(chat_id: int, processing_msg: Any, polling_url: str
     if result is None:
         await bot.edit_message_text(
             "❌ *No response from AI service*",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         return {"ok": False, "error": "No response"}
@@ -406,7 +418,8 @@ async def _handle_api_result(chat_id: int, processing_msg: Any, polling_url: str
         print(f"No image URL found. Result data: {result_data}")
         await bot.edit_message_text(
             "❌ *No image URL returned from AI.*",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         return {"ok": False, "error": "No image URL"}
@@ -417,7 +430,8 @@ async def _handle_api_result(chat_id: int, processing_msg: Any, polling_url: str
         print(f"Failed to download image: {e}")
         await bot.edit_message_text(
             f"❌ *Could not download result:* {e}",
-            chat_id, processing_msg.message_id,
+            chat_id=chat_id, 
+            message_id=processing_msg.message_id,
             parse_mode="Markdown"
         )
         return {"ok": False, "error": str(e)}

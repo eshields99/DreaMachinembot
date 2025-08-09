@@ -18,6 +18,7 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
 - Added beautiful landing page and dashboard for managing AI art collections
 - **FIXED: Telegram bot restored to full functionality (January 8, 2025)**
   - Resolved import errors and port conflicts
+  - Fixed aiogram library parameter validation issues
   - Bot now runs on port 5000 with proper webhook configuration
   - All AI image generation and editing features working correctly
 - **SIMPLIFIED: Removed SMS Integration (January 8, 2025)**
