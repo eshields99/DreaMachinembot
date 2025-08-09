@@ -15,15 +15,19 @@ storage = None
 # ====== CONFIG ======
 BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DVTh6vE")
 BFL_API_KEY = os.getenv("BFL_API_KEY", "7655f1e8-10b5-49c6-af17-fa9f80ef8718")
+TOGETHER_API_KEY = os.getenv("TOGETHER_API_KEY", "fea0c911520e1a5b4e5ca3da693014c9796e41876a6f0f7bac1220315b9678ad")
 # Endpoint kept configurable in case BFL changes names/paths:
 KONTEXT_ENDPOINT = os.getenv("KONTEXT_ENDPOINT", "https://api.bfl.ai/v1/flux-kontext-pro")
 FLUX_PRO_ENDPOINT = os.getenv("FLUX_PRO_ENDPOINT", "https://api.bfl.ai/v1/flux-pro-1.1")
+TOGETHER_ENDPOINT = os.getenv("TOGETHER_ENDPOINT", "https://api.together.xyz/v1/images/generations")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "magic-door-42")
 
 if not BOT_TOKEN:
     raise RuntimeError("Missing TG_BOT_TOKEN in environment")
 if not BFL_API_KEY:
     raise RuntimeError("Missing BFL_API_KEY in environment")
+if not TOGETHER_API_KEY:
+    raise RuntimeError("Missing TOGETHER_API_KEY in environment")
 
 bot = Bot(BOT_TOKEN)
 app = FastAPI(title="Flux Kontext Telegram Bot", description="AI-powered image editing bot")
@@ -78,6 +82,53 @@ async def _submit_flux_pro(prompt: str) -> Dict[str, Any]:
         r = await cl.post(FLUX_PRO_ENDPOINT, headers=headers, json=payload)
         r.raise_for_status()
         return r.json()
+
+async def _submit_krea_model(prompt: str) -> Dict[str, Any]:
+    """Submit text-to-image generation job to Flux Krea model via Together AI for realistic people/faces"""
+    payload = {
+        "model": "black-forest-labs/FLUX.1-krea-dev",
+        "prompt": prompt
+    }
+    headers = {"Authorization": f"Bearer {TOGETHER_API_KEY}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(timeout=120) as cl:
+        r = await cl.post(TOGETHER_ENDPOINT, headers=headers, json=payload)
+        r.raise_for_status()
+        response_data = r.json()
+        # Convert Together AI response format to match BFL format
+        if "data" in response_data and len(response_data["data"]) > 0:
+            image_url = response_data["data"][0].get("url")
+            if image_url:
+                return {"status": "Ready", "result": {"sample": image_url}}
+        return {"status": "Error", "error": "No image generated"}
+
+def _should_use_krea_model(prompt: str) -> bool:
+    """Determine if prompt should use Krea model for realistic human generation"""
+    prompt_lower = prompt.lower()
+    
+    # Keywords that indicate human/face generation
+    human_keywords = [
+        "person", "people", "human", "man", "woman", "boy", "girl", "child", "baby",
+        "face", "portrait", "headshot", "selfie", "profile", "facial", "eyes", "smile",
+        "body", "figure", "silhouette", "torso", "hands", "skin", "hair", "beard",
+        "family", "couple", "group", "crowd", "actor", "model", "celebrity",
+        "professional photo", "photoshoot", "studio portrait"
+    ]
+    
+    # Keywords that indicate realistic style
+    realistic_keywords = [
+        "realistic", "photorealistic", "hyper realistic", "hyper real", "lifelike",
+        "real photo", "photograph", "photography", "candid", "natural", "authentic",
+        "cinematic", "professional", "high resolution", "detailed", "sharp"
+    ]
+    
+    # Check for human-related keywords
+    has_human_keywords = any(keyword in prompt_lower for keyword in human_keywords)
+    
+    # Check for realistic style keywords
+    has_realistic_keywords = any(keyword in prompt_lower for keyword in realistic_keywords)
+    
+    # Use Krea if prompt mentions humans OR if it asks for realistic style
+    return has_human_keywords or has_realistic_keywords
 
 async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay_sec: float = 1.0) -> Dict[str, Any]:
     """Poll for job completion result using BFL API format"""
@@ -202,7 +253,11 @@ async def telegram_webhook(request: Request):
                 "✨ *Image Generation*: Send just text\n"
                 "• 'a majestic mountain at sunset'\n"
                 "• 'a cute cat wearing a hat'\n"
+                "• 'realistic portrait of a person'\n"
                 "• 'cyberpunk city at night'\n\n"
+                "🎭 *Smart Model Selection*:\n"
+                "• Realistic humans/faces → Flux Krea\n"
+                "• Everything else → Flux Pro\n\n"
                 "💬 *Reply to Edit*: Reply to any generated image with edit prompt\n"
                 "• Reply: 'make this more colorful'\n"
                 "• Reply: 'add a sunset background'\n\n"
@@ -386,49 +441,84 @@ async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dic
     return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, caption, "edit")
 
 async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
-    """Handle text-to-image generation with Flux Pro"""
+    """Handle text-to-image generation with intelligent model selection"""
+    
+    # Determine which model to use based on prompt content
+    use_krea = _should_use_krea_model(prompt)
+    model_name = "Flux Krea (Realistic)" if use_krea else "Flux Pro"
+    
     # Send processing message
     processing_msg = None
     if chat_id:
         processing_msg = await bot.send_message(
             chat_id, 
-            "✨ Generating new image with Flux Pro...\n"
+            f"✨ Generating image with {model_name}...\n"
             f"Prompt: _{prompt}_", 
             parse_mode="Markdown"
         )
     
-    # Submit job to Flux Pro
+    # Submit job to appropriate model
     try:
-        job = await _submit_flux_pro(prompt)
-        print(f"Flux Pro API Response: {job}")  # Debug logging
-        
-        # BFL API returns 'id' and 'polling_url'
-        request_id = job.get("id")
-        polling_url = job.get("polling_url")
-        
-        if not polling_url or not request_id:
-            raise RuntimeError(f"Missing required fields in API response: {json.dumps(job)[:400]}")
-        
-        if chat_id and processing_msg:
-            await bot.edit_message_text(
-                text="⏳ Request submitted to Flux Pro. Generating your image...",
-                chat_id=chat_id,
-                message_id=processing_msg.message_id
-            )
+        if use_krea:
+            job = await _submit_krea_model(prompt)
+            print(f"Krea Model API Response: {job}")  # Debug logging
+            
+            # For Together AI (Krea), we get immediate result
+            if job.get("status") == "Ready":
+                # Send the generated image immediately
+                image_url = job.get("result", {}).get("sample")
+                if image_url and chat_id:
+                    if processing_msg:
+                        await bot.delete_message(chat_id, processing_msg.message_id)
+                    
+                    # Download and send image
+                    try:
+                        image_data = await _download_bytes(image_url)
+                        await bot.send_photo(
+                            chat_id,
+                            BufferedInputFile(image_data, filename="krea_generated.jpg"),
+                            caption=f"🎨 Generated with Flux Krea\n\n_{prompt}_",
+                            parse_mode="Markdown"
+                        )
+                        return {"ok": True}
+                    except Exception as e:
+                        await bot.send_message(chat_id, f"❌ Error sending image: {e}")
+                        return {"ok": False, "error": str(e)}
+                else:
+                    raise RuntimeError("No image URL in Krea response")
+            else:
+                raise RuntimeError(f"Krea model failed: {job.get('error', 'Unknown error')}")
+        else:
+            job = await _submit_flux_pro(prompt)
+            print(f"Flux Pro API Response: {job}")  # Debug logging
+            
+            # BFL API returns 'id' and 'polling_url'
+            request_id = job.get("id")
+            polling_url = job.get("polling_url")
+            
+            if not polling_url or not request_id:
+                raise RuntimeError(f"Missing required fields in API response: {json.dumps(job)[:400]}")
+            
+            if chat_id and processing_msg:
+                await bot.edit_message_text(
+                    text="⏳ Request submitted to Flux Pro. Generating your image...",
+                    chat_id=chat_id,
+                    message_id=processing_msg.message_id
+                )
+            
+            # Poll for result and handle response
+            return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, prompt, "generate")
             
     except Exception as e:
         error_msg = str(e)
-        print(f"Flux Pro API Error: {error_msg}")  # Debug logging
+        print(f"{model_name} API Error: {error_msg}")  # Debug logging
         if chat_id and processing_msg:
             await bot.edit_message_text(
-                text=f"❌ Flux Pro API error: {error_msg}",
+                text=f"❌ {model_name} API error: {error_msg}",
                 chat_id=chat_id,
                 message_id=processing_msg.message_id
             )
         return {"ok": False, "error": error_msg}
-    
-    # Poll for result and handle response
-    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, prompt, "generate")
 
 async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, request_id: str, user_prompt: str, action_type: str) -> Dict[str, Any]:
     """Handle API result polling and response for both editing and generation"""

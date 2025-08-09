@@ -20,6 +20,12 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Resolved import errors and port conflicts
   - Bot now runs on port 5000 with proper webhook configuration
   - All AI image generation and editing features working correctly
+- **NEW: Flux Krea Model Integration (January 9, 2025)**
+  - Added Together AI integration with Flux Krea dev model for realistic human generation
+  - Intelligent model selection: automatically uses Krea for people/faces and realistic prompts
+  - Enhanced keyword detection for human subjects (person, face, portrait, etc.)
+  - Support for realistic style requests (photorealistic, hyper real, professional photo)
+  - Seamless integration with existing workflow - users see which model is being used
 
 # User Preferences
 
@@ -73,7 +79,10 @@ Core AI service for image editing and processing. Handles base64-encoded images 
 ### Flux Pro 1.1 API  
 High-performance text-to-image generation service. Delivers 6x faster generation compared to previous models with enhanced image quality and prompt adherence. Supports configurable aspect ratios and output formats.
 
-Both APIs require authentication via API key and feature polling-based result retrieval with comprehensive error handling and content safety filtering.
+### Flux Krea Dev Model (via Together AI)
+Specialized model for realistic human and portrait generation. Accessed through Together AI's API for instant results without polling. Automatically selected when prompts contain human-related keywords (person, face, portrait) or realistic style requests (photorealistic, hyper real, professional photo).
+
+All APIs require authentication via API key. BFL APIs feature polling-based result retrieval while Together AI provides immediate responses. Comprehensive error handling and content safety filtering implemented across all models.
 
 ## HTTP Client (httpx)
 Async HTTP client library for all external API communications, with comprehensive timeout and error handling for reliable service integration.
