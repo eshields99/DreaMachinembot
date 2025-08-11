@@ -421,6 +421,8 @@ async def telegram_webhook(request: Request):
     # Route 1: Photo with caption = Image Editing (Flux Kontext)
     if photos and caption:
         if chat_id:
+            print(f"Photo with caption received: '{caption}'")  # Debug logging
+            print("Routing to Flux Kontext image editing")  # Debug logging
             return await _handle_image_editing(chat_id, photos, caption)
         return {"ok": True}
     
@@ -570,14 +572,6 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
             
             # Download and send video
             try:
-                # Update processing message to show download progress
-                if chat_id and processing_msg:
-                    await bot.edit_message_text(
-                        text="📥 Downloading video file...",
-                        chat_id=chat_id,
-                        message_id=processing_msg.message_id
-                    )
-                
                 # Download video with extended timeout for large files
                 print(f"Downloading video from: {video_url}")
                 async with httpx.AsyncClient(timeout=300) as client:  # 5 minute timeout
@@ -586,14 +580,6 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
                     video_data = response.content
                 
                 print(f"Video downloaded, size: {len(video_data)} bytes")
-                
-                # Update processing message to show sending progress
-                if chat_id and processing_msg:
-                    await bot.edit_message_text(
-                        text="📤 Sending video...",
-                        chat_id=chat_id,
-                        message_id=processing_msg.message_id
-                    )
                 
                 video_file = BufferedInputFile(video_data, filename="kling_video.mp4")
                 
@@ -652,6 +638,8 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dic
 async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dict[str, Any]:
     """Handle image editing with Flux Kontext"""
     
+    print(f"_handle_image_editing called with caption: '{caption}'")  # Debug logging
+    
     # Send processing message
     processing_msg = None
     if chat_id:
@@ -661,6 +649,7 @@ async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dic
             f"Edit request: _{caption}_", 
             parse_mode="Markdown"
         )
+        print(f"Processing message sent for image editing")  # Debug logging
     
     # Get highest-res photo in array
     file_id = photos[-1]["file_id"]
