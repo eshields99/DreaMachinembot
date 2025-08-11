@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: dream-machine-bot
+    env: python
+    buildCommand: pip install -e .
+    startCommand: python main.py
+    envVars:
+      - key: PORT
+        value: 5000
+      - key: PYTHONPATH
+        value: .
+    healthCheckPath: /
