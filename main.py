@@ -398,7 +398,7 @@ async def set_webhook(request: Request):
 # Keep track of processed messages to prevent duplicates
 processed_messages = set()
 
-@app.post(f"/webhook/{WEBHOOK_SECRET}")
+@app.post("/webhook")
 async def telegram_webhook(request: Request):
     """Handle incoming Telegram webhook updates"""
     try:
