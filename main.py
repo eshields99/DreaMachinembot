@@ -995,7 +995,7 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
                 artwork_data = {
                     "user_id": user_id,
                     "prompt": user_prompt,
-                    "image_url": final_url,
+                    "image_url": result_image_url,
                     "type": artwork_type,
                     "telegram_message_id": str(message.message_id) if message else None
                 }
