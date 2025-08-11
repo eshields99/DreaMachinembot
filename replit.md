@@ -38,6 +38,14 @@ Flux AI Telegram Bot is a comprehensive AI-powered image service that integrates
   - Intelligent detection of image-to-video requests ("turn this into a video", "animate this")
   - Seamless integration with existing reply-to-edit workflow
   - Uses Kling 2.1's ImageToVideoV2MasterRequest API for high-quality conversions
+- **DEPLOYMENT: Cloud Run Configuration Fixed (August 11, 2025)**
+  - Added root health check endpoint at "/" for deployment health checks
+  - Added detailed health check endpoint at "/health" with component status
+  - Created deployment-specific entry point (deploy.py) for production
+  - Added Dockerfile with proper Cloud Run configuration (single port 5000)
+  - Created cloudbuild.yaml for automated Cloud Build deployment
+  - Fixed environment variable configuration for PORT settings
+  - Resolved "multiple services configured" issue by focusing on single-service deployment
 
 # User Preferences
 

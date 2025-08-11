@@ -43,6 +43,27 @@ os.environ["FAL_KEY"] = FAL_API_KEY
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
 
+# Health check endpoint for deployment
+@app.get("/")
+async def health_check():
+    """Root endpoint for deployment health checks"""
+    return {"status": "ok", "service": "dream-machine-bot", "version": "1.0.0"}
+
+@app.get("/health")
+async def detailed_health():
+    """Detailed health check endpoint"""
+    return {
+        "status": "healthy",
+        "service": "dream-machine-bot",
+        "timestamp": time.time(),
+        "components": {
+            "telegram_bot": "ok",
+            "fal_ai": "ok" if FAL_API_KEY else "missing_key",
+            "bfl_api": "ok" if BFL_API_KEY else "missing_key",
+            "together_api": "ok" if TOGETHER_API_KEY else "missing_key"
+        }
+    }
+
 async def _tg_get_file_url(file_id: str) -> str:
     """Get file URL from Telegram file_id"""
     async with httpx.AsyncClient(timeout=30) as cl:
