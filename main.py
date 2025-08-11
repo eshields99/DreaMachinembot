@@ -492,13 +492,20 @@ async def telegram_webhook(request: Request):
     if reply_to_message:
         reply_text = (message.get("text") or "").strip()
         if reply_text:
+            print(f"🔄 Reply detected! Text: '{reply_text}'")  # Debug logging
             # Check if replied message is from our bot and has a photo
             replied_from = reply_to_message.get("from", {})
             replied_photos = reply_to_message.get("photo") or []
             
+            print(f"🔍 Replied message from bot: {replied_from.get('is_bot')}, has photos: {bool(replied_photos)}")  # Debug logging
+            
             if replied_from.get("is_bot") and replied_photos and chat_id:
+                print(f"✅ Routing reply to image editing: '{reply_text}'")  # Debug logging
                 # This is a reply to a bot-generated image - edit it!
                 return await _handle_reply_edit(chat_id, replied_photos, reply_text, user_id)
+            elif replied_from.get("is_bot") and chat_id:
+                # Reply to bot message without photo - could be other content
+                print(f"⚠️ Reply to bot message without photo")  # Debug logging
     
     # Check if message has photos or just text
     photos = message.get("photo") or []
