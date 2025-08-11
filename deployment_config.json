@@ -1,0 +1,20 @@
+{
+  "deployment": {
+    "target": "cloudrun",
+    "commands": [
+      "python main.py",
+      "python run.py", 
+      "python app.py",
+      "python server.py",
+      "python main_server.py",
+      "python deploy.py"
+    ],
+    "port": 5000,
+    "health_check": "/",
+    "build_command": "pip install -e .",
+    "environment": {
+      "PORT": "5000",
+      "PYTHONPATH": "."
+    }
+  }
+}
