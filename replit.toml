@@ -1,6 +1,6 @@
 [deployment]
 deploymentTarget = "cloudrun"
-run = "python main.py"
+run = "python replit_deploy.py"
 build = ["python -m pip install -e ."]
 ignoredPaths = ["DreamMachine", "client", "server", "attached_assets", "__pycache__", "node_modules", ".cache"]
 
