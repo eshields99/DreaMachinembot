@@ -401,9 +401,12 @@ processed_messages = set()
 @app.post("/webhook")
 async def telegram_webhook(request: Request):
     """Handle incoming Telegram webhook updates"""
+    print("📨 Webhook received!")
     try:
         update = await request.json()
+        print(f"📝 Update: {update}")
     except Exception as e:
+        print(f"❌ JSON parse error: {e}")
         return JSONResponse({"ok": False, "error": f"Invalid JSON: {e}"}, status_code=400)
     
     message = update.get("message") or {}
@@ -432,8 +435,11 @@ async def telegram_webhook(request: Request):
             processed_messages.clear()
     
     # Handle start command
-    if message.get("text", "").strip().lower() in ["/start", "/help"]:
+    text = message.get("text", "").strip().lower()
+    print(f"💬 Message text: {text}")
+    if text in ["/start", "/help"]:
         if chat_id:
+            print(f"📤 Sending help to chat_id: {chat_id}")
             help_text = (
                 "🎨 *AI Image & Video Bot - Multi-Model*\n\n"
                 "📸 *Image Editing*: Send a photo with caption\n"
@@ -465,7 +471,11 @@ async def telegram_webhook(request: Request):
                 "• Reply: 'turn this into a video' (image-to-video)\n\n"
                 "The bot intelligently routes your request to the best AI model!"
             )
-            await bot.send_message(chat_id, help_text, parse_mode="Markdown")
+            try:
+                await bot.send_message(chat_id, help_text, parse_mode="Markdown")
+                print("✅ Help message sent successfully")
+            except Exception as e:
+                print(f"❌ Error sending help: {e}")
         return {"ok": True}
     
     # Check if this is a reply to a bot message with an image
