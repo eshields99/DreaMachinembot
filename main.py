@@ -295,7 +295,10 @@ async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str,
         
         # Wait for completion with timeout
         print("Waiting for Kling 2.1 image-to-video completion...")
-        result = await asyncio.to_thread(handler.get)
+        result = await asyncio.wait_for(
+            asyncio.to_thread(handler.get),
+            timeout=180  # 3 minute timeout
+        )
         
         print(f"Kling 2.1 image-to-video result: {result}")
         
