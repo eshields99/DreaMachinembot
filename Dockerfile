@@ -6,10 +6,10 @@ WORKDIR /app
 
 # Copy Python requirements and install dependencies
 COPY pyproject.toml ./
-RUN pip install -e .
+RUN pip install --no-cache-dir -e .
 
 # Copy application code
-COPY main.py deploy.py ./
+COPY main.py deploy.py run.py ./
 COPY static/ ./static/
 COPY templates/ ./templates/
 
@@ -22,5 +22,5 @@ EXPOSE 5000
 # Set environment variable for port
 ENV PORT=5000
 
-# Run the deployment entry point
-CMD ["python", "deploy.py"]
+# Run the main application 
+CMD ["python", "run.py"]

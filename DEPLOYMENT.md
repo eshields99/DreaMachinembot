@@ -51,10 +51,36 @@ PORT=5000
 - `GET /` - Basic health check for deployment
 - `GET /health` - Detailed health check with component status
 
+### Available Entry Points
+
+The application provides multiple entry points for different deployment systems:
+- `main.py` - Primary application with FastAPI app
+- `run.py` - Standard deployment entry point
+- `app.py` - Alternative entry point for systems expecting app.py
+- `deploy.py` - Production-optimized entry point with single worker
+- `start.sh` - Bash script entry point
+
 ### Troubleshooting
+
+If deployment fails with "couldn't run command" error:
+1. **Try different entry points**: Use `python run.py`, `python app.py`, or `python main.py`
+2. **Check file permissions**: Ensure entry point files are executable
+3. **Verify Python path**: All entry points are in the root directory
+4. **Environment setup**: Ensure PORT environment variable is set to 5000
 
 If deployment fails with health check errors:
 1. Verify the root endpoint responds with 200 OK
 2. Check environment variables are properly set
 3. Ensure single-port configuration (port 5000)
 4. Review Cloud Run logs for detailed error information
+
+### Command Options for Deployment
+
+Try these commands if the default deployment fails:
+```bash
+python main.py
+python run.py  
+python app.py
+python deploy.py
+bash start.sh
+```
