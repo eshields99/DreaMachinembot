@@ -9,16 +9,9 @@ from aiogram import Bot
 from aiogram.types import BufferedInputFile
 import fal_client
 
-# Database integration - use HTTP requests to web app API
-try:
-    import requests
-    # Test web app connectivity
-    response = requests.get(f"http://localhost:3000/api/test", timeout=5)
-    DATABASE_ENABLED = response.status_code == 200
-    print("✅ Database connection available" if DATABASE_ENABLED else "⚠️ Database not available, running without user tracking")
-except Exception as e:
-    DATABASE_ENABLED = False
-    print(f"⚠️ Database not available: {e}, running without user tracking")
+# Database storage - the bot runs independently from the web app database
+# User activity tracking could be added later via API calls to the web app
+storage = None
 
 # ====== CONFIG ======
 BOT_TOKEN = os.getenv("TG_BOT_TOKEN", "8446882375:AAF_FBtWe5zwbHYmzGi3DAtPXE93DVTh6vE")
@@ -30,7 +23,6 @@ KONTEXT_ENDPOINT = os.getenv("KONTEXT_ENDPOINT", "https://api.bfl.ai/v1/flux-kon
 FLUX_PRO_ENDPOINT = os.getenv("FLUX_PRO_ENDPOINT", "https://api.bfl.ai/v1/flux-pro-1.1")
 TOGETHER_ENDPOINT = os.getenv("TOGETHER_ENDPOINT", "https://api.together.xyz/v1/images/generations")
 WEBHOOK_SECRET = os.getenv("WEBHOOK_SECRET", "magic-door-42")
-WEBAPP_URL = os.getenv("WEBAPP_URL", "http://localhost:3000")
 
 if not BOT_TOKEN:
     raise RuntimeError("Missing TG_BOT_TOKEN in environment")
@@ -70,55 +62,6 @@ async def _image_to_b64(url: str) -> str:
     """Convert image from URL to base64 string"""
     data = await _download_bytes(url)
     return base64.b64encode(data).decode()
-
-async def _get_or_create_user(telegram_id: str, first_name: str = None, last_name: str = None):
-    """Get or create user by Telegram ID and return user ID"""
-    if not DATABASE_ENABLED:
-        return None
-        
-    try:
-        # Use web app API for user management
-        user_data = {
-            "telegram_id": telegram_id,
-            "first_name": first_name or "",
-            "last_name": last_name or "",
-        }
-        response = requests.post(f"{WEBAPP_URL}/api/users", json=user_data, timeout=5)
-        if response.status_code in [200, 201]:
-            user = response.json()
-            print(f"User ready: {user.get('id')} for Telegram ID: {telegram_id}")
-            return user.get('id')
-        else:
-            print(f"Failed to get/create user: {response.status_code}")
-            return None
-    except Exception as e:
-        print(f"Error getting/creating user: {e}")
-        return None
-
-async def _save_artwork(user_id: str, prompt: str, image_url: str, artwork_type: str, telegram_message_id: str = None):
-    """Save artwork to database"""
-    if not DATABASE_ENABLED or not user_id:
-        return None
-        
-    try:
-        artwork_data = {
-            "user_id": user_id,
-            "prompt": prompt,
-            "image_url": image_url,
-            "type": artwork_type,
-            "telegram_message_id": telegram_message_id,
-        }
-        response = requests.post(f"{WEBAPP_URL}/api/artworks", json=artwork_data, timeout=5)
-        if response.status_code == 201:
-            artwork = response.json()
-            print(f"Saved artwork: {artwork.get('id')} for user: {user_id}")
-            return artwork
-        else:
-            print(f"Failed to save artwork: {response.status_code}")
-            return None
-    except Exception as e:
-        print(f"Error saving artwork: {e}")
-        return None
 
 async def _submit_kontext(prompt: str, input_image_b64: str) -> Dict[str, Any]:
     """Submit image editing job to Flux Kontext API"""
@@ -293,12 +236,8 @@ async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str,
         
         print(f"Kling 2.1 image-to-video job submitted: {handler.request_id}")
         
-        # Wait for completion with timeout
-        print("Waiting for Kling 2.1 image-to-video completion...")
-        result = await asyncio.wait_for(
-            asyncio.to_thread(handler.get),
-            timeout=180  # 3 minute timeout
-        )
+        # Wait for completion
+        result = await asyncio.to_thread(handler.get)
         
         print(f"Kling 2.1 image-to-video result: {result}")
         
@@ -309,13 +248,8 @@ async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str,
         else:
             return {"status": "Error", "error": "No video generated"}
             
-    except asyncio.TimeoutError:
-        print("Kling 2.1 image-to-video timed out after 3 minutes")
-        return {"status": "Error", "error": "Video generation timed out"}
     except Exception as e:
         print(f"Kling 2.1 image-to-video API Error: {e}")
-        import traceback
-        print(f"Full traceback: {traceback.format_exc()}")
         return {"status": "Error", "error": str(e)}
 
 async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay_sec: float = 1.0) -> Dict[str, Any]:
@@ -369,22 +303,13 @@ async def dashboard(request: Request):
     except Exception as e:
         webhook_info = {"error": str(e)}
     
-    try:
-        return templates.TemplateResponse("index.html", {
-            "request": request,
-            "bot_info": bot_info,
-            "webhook_info": webhook_info,
-            "webhook_secret": WEBHOOK_SECRET,
-            "base_url": str(request.base_url).rstrip("/")
-        })
-    except Exception as e:
-        return {
-            "status": "FastAPI running", 
-            "error": f"Template error: {e}", 
-            "bot_info": bot_info,
-            "webhook_info": webhook_info,
-            "routes": ["/", "/webhook", "/health", "/test-webhook"]
-        }
+    return templates.TemplateResponse("index.html", {
+        "request": request,
+        "bot_info": bot_info,
+        "webhook_info": webhook_info,
+        "webhook_secret": WEBHOOK_SECRET,
+        "base_url": str(request.base_url).rstrip("/")
+    })
 
 @app.get("/health")
 async def health():
@@ -416,32 +341,18 @@ async def set_webhook(request: Request):
 # Keep track of processed messages to prevent duplicates
 processed_messages = set()
 
-@app.post("/webhook")
+@app.post(f"/webhook/{WEBHOOK_SECRET}")
 async def telegram_webhook(request: Request):
     """Handle incoming Telegram webhook updates"""
-    print("📨 Webhook received!")
     try:
         update = await request.json()
-        print(f"📝 Update: {update}")
     except Exception as e:
-        print(f"❌ JSON parse error: {e}")
         return JSONResponse({"ok": False, "error": f"Invalid JSON: {e}"}, status_code=400)
     
     message = update.get("message") or {}
     chat = message.get("chat") or {}
     chat_id = chat.get("id")
     message_id = message.get("message_id")
-    
-    # Extract user information for database tracking
-    from_user = message.get("from") or {}
-    telegram_id = str(from_user.get("id")) if from_user.get("id") else None
-    first_name = from_user.get("first_name")
-    last_name = from_user.get("last_name")
-    
-    # Get or create user in database
-    user_id = None
-    if telegram_id:
-        user_id = await _get_or_create_user(telegram_id, first_name, last_name)
     
     # Prevent processing duplicate messages
     if message_id and message_id in processed_messages:
@@ -453,11 +364,8 @@ async def telegram_webhook(request: Request):
             processed_messages.clear()
     
     # Handle start command
-    text = message.get("text", "").strip().lower()
-    print(f"💬 Message text: {text}")
-    if text in ["/start", "/help"]:
+    if message.get("text", "").strip().lower() in ["/start", "/help"]:
         if chat_id:
-            print(f"📤 Sending help to chat_id: {chat_id}")
             help_text = (
                 "🎨 *AI Image & Video Bot - Multi-Model*\n\n"
                 "📸 *Image Editing*: Send a photo with caption\n"
@@ -489,11 +397,7 @@ async def telegram_webhook(request: Request):
                 "• Reply: 'turn this into a video' (image-to-video)\n\n"
                 "The bot intelligently routes your request to the best AI model!"
             )
-            try:
-                await bot.send_message(chat_id, help_text, parse_mode="Markdown")
-                print("✅ Help message sent successfully")
-            except Exception as e:
-                print(f"❌ Error sending help: {e}")
+            await bot.send_message(chat_id, help_text, parse_mode="Markdown")
         return {"ok": True}
     
     # Check if this is a reply to a bot message with an image
@@ -501,20 +405,13 @@ async def telegram_webhook(request: Request):
     if reply_to_message:
         reply_text = (message.get("text") or "").strip()
         if reply_text:
-            print(f"🔄 Reply detected! Text: '{reply_text}'")  # Debug logging
             # Check if replied message is from our bot and has a photo
             replied_from = reply_to_message.get("from", {})
             replied_photos = reply_to_message.get("photo") or []
             
-            print(f"🔍 Replied message from bot: {replied_from.get('is_bot')}, has photos: {bool(replied_photos)}")  # Debug logging
-            
             if replied_from.get("is_bot") and replied_photos and chat_id:
-                print(f"✅ Routing reply to image editing: '{reply_text}'")  # Debug logging
                 # This is a reply to a bot-generated image - edit it!
-                return await _handle_reply_edit(chat_id, replied_photos, reply_text, user_id)
-            elif replied_from.get("is_bot") and chat_id:
-                # Reply to bot message without photo - could be other content
-                print(f"⚠️ Reply to bot message without photo")  # Debug logging
+                return await _handle_reply_edit(chat_id, replied_photos, reply_text)
     
     # Check if message has photos or just text
     photos = message.get("photo") or []
@@ -524,7 +421,7 @@ async def telegram_webhook(request: Request):
     # Route 1: Photo with caption = Image Editing (Flux Kontext)
     if photos and caption:
         if chat_id:
-            return await _handle_image_editing(chat_id, photos, caption, user_id)
+            return await _handle_image_editing(chat_id, photos, caption)
         return {"ok": True}
     
     # Route 2: Just text = Check if video or image generation
@@ -534,10 +431,10 @@ async def telegram_webhook(request: Request):
             # Check if user wants video generation
             if _should_use_kling_model(text_only):
                 print("Routing to video generation")  # Debug logging
-                return await _handle_video_generation(chat_id, text_only, user_id)
+                return await _handle_video_generation(chat_id, text_only)
             else:
                 print("Routing to image generation")  # Debug logging
-                return await _handle_image_generation(chat_id, text_only, user_id)
+                return await _handle_image_generation(chat_id, text_only)
         return {"ok": True}
     
     # Route 3: Photo without caption
@@ -564,12 +461,12 @@ async def telegram_webhook(request: Request):
             )
         return {"ok": True}
 
-async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str, user_id: str = None) -> Dict[str, Any]:
+async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str) -> Dict[str, Any]:
     """Handle editing a generated image via reply or converting to video"""
     
     # Check if user wants to convert image to video
     if _should_use_image_to_video(edit_prompt):
-        return await _handle_image_to_video(chat_id, photos, edit_prompt, user_id)
+        return await _handle_image_to_video(chat_id, photos, edit_prompt)
     
     # Otherwise, proceed with normal image editing
     # Send processing message
@@ -627,9 +524,9 @@ async def _handle_reply_edit(chat_id: int, photos: list, edit_prompt: str, user_
         return {"ok": False, "error": error_msg}
     
     # Poll for result and handle response
-    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit", user_id)
+    return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, edit_prompt, "reply_edit")
 
-async def _handle_image_to_video(chat_id: int, photos: list, prompt: str, user_id: str = None) -> Dict[str, Any]:
+async def _handle_image_to_video(chat_id: int, photos: list, prompt: str) -> Dict[str, Any]:
     """Handle converting an image to video using Kling 2.1"""
     
     # Send processing message
@@ -752,7 +649,7 @@ async def _handle_image_to_video(chat_id: int, photos: list, prompt: str, user_i
             )
         return {"ok": False, "error": error_msg}
 
-async def _handle_image_editing(chat_id: int, photos: list, caption: str, user_id: str = None) -> Dict[str, Any]:
+async def _handle_image_editing(chat_id: int, photos: list, caption: str) -> Dict[str, Any]:
     """Handle image editing with Flux Kontext"""
     
     # Send processing message
@@ -812,7 +709,7 @@ async def _handle_image_editing(chat_id: int, photos: list, caption: str, user_i
     # Poll for result and handle response
     return await _handle_api_result(chat_id, processing_msg, polling_url, request_id, caption, "edit")
 
-async def _handle_image_generation(chat_id: int, prompt: str, user_id: str = None) -> Dict[str, Any]:
+async def _handle_image_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
     """Handle text-to-image generation with intelligent model selection"""
     
     # Determine which model to use based on prompt content
@@ -905,7 +802,7 @@ async def _handle_image_generation(chat_id: int, prompt: str, user_id: str = Non
             )
         return {"ok": False, "error": error_msg}
 
-async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, request_id: str, user_prompt: str, action_type: str, user_id: str = None) -> Dict[str, Any]:
+async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, request_id: str, user_prompt: str, action_type: str) -> Dict[str, Any]:
     """Handle API result polling and response for both editing and generation"""
     # Poll for result
     result = await _poll_result(polling_url, request_id)
@@ -998,27 +895,12 @@ async def _handle_api_result(chat_id: int, processing_msg, polling_url: str, req
             parse_mode="Markdown"
         )
         
-        # Save artwork to database if user tracking is available
-        if user_id and DATABASE_ENABLED:
-            try:
-                artwork_data = {
-                    "user_id": user_id,
-                    "prompt": user_prompt,
-                    "image_url": result_image_url,
-                    "type": artwork_type,
-                    "telegram_message_id": str(message.message_id) if message else None
-                }
-                response = requests.post(f"{WEBAPP_URL}/api/artworks", json=artwork_data, timeout=5)
-                if response.status_code == 201:
-                    print(f"✅ Artwork saved for user {user_id}")
-                else:
-                    print(f"⚠️ Failed to save artwork: {response.status_code}")
-            except Exception as e:
-                print(f"⚠️ Database save error: {e}")
+        # Database integration can be added later via API calls to web app
+        # For now, bot works independently for image generation/editing
     
     return {"ok": True}
 
-async def _handle_video_generation(chat_id: int, prompt: str, user_id: str = None) -> Dict[str, Any]:
+async def _handle_video_generation(chat_id: int, prompt: str) -> Dict[str, Any]:
     """Handle video generation with Kling 2.1 via Fal AI"""
     
     # Send processing message
@@ -1080,14 +962,7 @@ async def _handle_video_generation(chat_id: int, prompt: str, user_id: str = Non
             )
         return {"ok": False, "error": error_msg}
 
-@app.get("/test-webhook")
-async def test_webhook():
-    """Test endpoint to verify server is running"""
-    return {"status": "Server is running", "webhook_path": "/webhook", "routes": ["GET /", "POST /webhook", "GET /test-webhook"]}
-
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("PORT", 5000))
-    print(f"🚀 Starting FastAPI server on port {port}")
-    print(f"🌐 Webhook URL: https://5000-01j4v20b1vj8yqrqh1py3nt8w2.replit.app/webhook")
-    uvicorn.run(app, host="0.0.0.0", port=port, log_level="info")
+    port = int(os.getenv("PORT", 8000))
+    uvicorn.run(app, host="0.0.0.0", port=port)

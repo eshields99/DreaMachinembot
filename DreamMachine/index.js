@@ -1,4 +1,9 @@
-import { registerRootComponent } from 'expo';
-import SimpleApp from './SimpleApp';
+import { AppRegistry } from 'react-native';
+import App from './App';
+import { name as appName } from './package.json';
 
-registerRootComponent(SimpleApp);
+if (typeof require !== 'undefined') {
+  AppRegistry.registerComponent(appName, () => App);
+}
+
+export default App;

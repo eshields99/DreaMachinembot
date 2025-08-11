@@ -3,7 +3,6 @@ import { createServer, type Server } from "http";
 import Stripe from "stripe";
 import { storage } from "./storage.js";
 import { setupAuth, isAuthenticated } from "./replitAuth.js";
-import { handleTelegramAuth, getCurrentUser, requireAuth, logout } from "./telegram-auth.js";
 
 if (!process.env.STRIPE_SECRET_KEY) {
   throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
@@ -16,97 +15,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
-  // Test endpoint for database connectivity
-  app.get('/api/test', (req, res) => {
-    res.json({ status: 'ok', database: 'connected' });
-  });
-
-  // Telegram Login Routes
-  app.get('/login', (req, res) => {
-    res.sendFile('/home/runner/workspace/static/telegram-login.html');
-  });
-  app.get('/auth/telegram', handleTelegramAuth);
-  app.post('/api/logout', logout);
-  
-  // Get current user (works with both Replit Auth and Telegram Auth)
-  app.get('/api/auth/user', async (req: any, res) => {
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      let user = null;
-      
-      // Check for Replit auth first
-      if (req.isAuthenticated?.() && req.user?.claims?.sub) {
-        const userId = req.user.claims.sub;
-        user = await storage.getUser(userId) || null;
-      }
-      // Fallback to Telegram session auth
-      else {
-        const sessionUser = getCurrentUser(req);
-        if (sessionUser) {
-          user = await storage.getUser(sessionUser.id) || null;
-        }
-      }
-      
-      if (user) {
-        res.json(user);
-      } else {
-        res.status(401).json({ message: "Not authenticated" });
-      }
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
     } catch (error) {
       console.error("Error fetching user:", error);
       res.status(500).json({ message: "Failed to fetch user" });
     }
   });
 
-  // User routes - support both auth methods
-  app.get('/api/user/artworks', async (req: any, res) => {
+  // User routes
+  app.get('/api/user/artworks', isAuthenticated, async (req: any, res) => {
     try {
-      let userId = null;
-      
-      // Check for Replit auth first
-      if (req.isAuthenticated?.() && req.user?.claims?.sub) {
-        userId = req.user.claims.sub;
-      }
-      // Fallback to Telegram session auth
-      else {
-        const sessionUser = getCurrentUser(req);
-        if (sessionUser) {
-          userId = sessionUser.id;
-        }
-      }
-      
-      if (!userId) {
-        return res.status(401).json({ message: "Authentication required" });
-      }
-      
+      const userId = req.user.claims.sub;
       const artworks = await storage.getUserArtworks(userId);
       res.json(artworks);
     } catch (error) {
       console.error("Error fetching artworks:", error);
       res.status(500).json({ message: "Failed to fetch artworks" });
-    }
-  });
-
-  // Artwork creation endpoint (called by Telegram bot)
-  app.post('/api/artworks', async (req: any, res) => {
-    try {
-      const { user_id, prompt, image_url, type, telegram_message_id } = req.body;
-      
-      if (!user_id || !prompt || !image_url || !type) {
-        return res.status(400).json({ message: "Missing required fields" });
-      }
-      
-      const artwork = await storage.createArtwork({
-        userId: user_id,
-        prompt,
-        imageUrl: image_url,
-        type,
-        telegramMessageId: telegram_message_id
-      });
-      
-      res.status(201).json(artwork);
-    } catch (error) {
-      console.error("Error creating artwork:", error);
-      res.status(500).json({ message: "Failed to create artwork" });
     }
   });
 

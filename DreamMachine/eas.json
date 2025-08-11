@@ -1,6 +1,6 @@
 {
   "cli": {
-    "version": ">= 5.4.0"
+    "version": ">= 13.0.0"
   },
   "build": {
     "development": {
@@ -10,21 +10,27 @@
     "preview": {
       "distribution": "internal",
       "ios": {
-        "simulator": true
+        "resourceClass": "m-medium"
       }
     },
     "production": {
       "ios": {
-        "autoIncrement": true
+        "resourceClass": "m-medium"
+      },
+      "android": {
+        "resourceClass": "medium"
       }
     }
   },
   "submit": {
     "production": {
       "ios": {
-        "appleId": "your-apple-id@example.com",
-        "ascAppId": "your-asc-app-id",
+        "ascAppId": "your-app-store-connect-id",
         "appleTeamId": "your-apple-team-id"
+      },
+      "android": {
+        "serviceAccountKeyPath": "../path/to/api-key.json",
+        "track": "production"
       }
     }
   }

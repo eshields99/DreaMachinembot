@@ -18,35 +18,9 @@ app.use((req, res, next) => {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'client', 'dist')));
 
-// API routes for development
+// Mock API routes for development
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', service: 'dream-machine-app' });
-});
-
-app.get('/api/test', (req, res) => {
-  res.json({ status: 'ok', database: 'connected' });
-});
-
-// User management API for Telegram bot
-app.post('/api/users', (req, res) => {
-  const { telegram_id, first_name, last_name } = req.body;
-  console.log('User request from Telegram bot:', req.body);
-  
-  // For now, create a simple user object - full database integration coming soon
-  const user = {
-    id: `user_${telegram_id}`,
-    telegram_id,
-    first_name,
-    last_name,
-    created_at: new Date().toISOString()
-  };
-  
-  res.status(201).json(user);
-});
-
-// Telegram login page
-app.get('/login', (req, res) => {
-  res.sendFile(path.join(__dirname, 'static', 'telegram-login.html'));
 });
 
 // Simple session storage for demo purposes
@@ -76,13 +50,6 @@ app.get('/api/login', (req, res) => {
 app.get('/api/logout', (req, res) => {
   userSession = null;
   res.redirect('/');
-});
-
-// Artwork endpoint for Telegram bot
-app.post('/api/artworks', (req, res) => {
-  console.log('Artwork received from Telegram bot:', req.body);
-  // For now, just acknowledge receipt - proper database integration coming soon
-  res.status(201).json({ id: `artwork_${Date.now()}`, status: 'saved' });
 });
 
 // Mock user artworks

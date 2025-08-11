@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,59 +8,62 @@ import {
   ScrollView,
   Alert,
   StatusBar,
-  ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useAuth } from '../contexts/AuthContext';
+import ApiService from '../services/api';
 
 export default function LandingScreen({ navigation }) {
-  const { user, isLoading: authLoading, loginWithTelegram } = useAuth();
-  const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
-  useEffect(() => {
-    // Auto-navigate to dashboard if user is already logged in
-    if (user && !authLoading) {
-      navigation.navigate('Dashboard');
-    }
-  }, [user, authLoading, navigation]);
-
-  const handleTelegramLogin = async () => {
-    setIsLoggingIn(true);
+  const handleGetStarted = async () => {
+    setIsLoading(true);
     try {
-      const success = await loginWithTelegram();
-      if (success) {
+      // Check if user is already authenticated
+      const user = await ApiService.getCurrentUser();
+      if (user) {
         navigation.navigate('Dashboard');
-      } else {
-        Alert.alert(
-          'Login Failed',
-          'Please make sure you have the @dreamgenie_art_bot on Telegram and try again.',
-          [{ text: 'OK' }]
-        );
+        setIsLoading(false);
+        return;
       }
-    } catch (error) {
-      console.error('Login error:', error);
+      
+      // Redirect to web authentication
+      const loginUrl = ApiService.getLoginUrl();
+      await Linking.openURL(loginUrl);
+      
       Alert.alert(
-        'Error',
-        'Something went wrong during login. Please try again.',
-        [{ text: 'OK' }]
+        'Authentication',
+        'Please complete sign-in in your browser, then return to the app.',
+        [
+          {
+            text: 'I\'ve signed in',
+            onPress: async () => {
+              try {
+                const userData = await ApiService.getCurrentUser();
+                if (userData) {
+                  navigation.navigate('Dashboard');
+                } else {
+                  Alert.alert('Error', 'Please complete sign-in and try again.');
+                }
+              } catch (error) {
+                Alert.alert('Error', 'Authentication failed. Please try again.');
+              }
+              setIsLoading(false);
+            }
+          },
+          {
+            text: 'Cancel',
+            onPress: () => setIsLoading(false),
+            style: 'cancel'
+          }
+        ]
       );
-    } finally {
-      setIsLoggingIn(false);
+    } catch (error) {
+      console.error('Authentication error:', error);
+      Alert.alert('Error', 'Failed to start sign-in process. Please try again.');
+      setIsLoading(false);
     }
   };
-
-  if (authLoading) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <LinearGradient colors={['#000000', '#1a1a1a']} style={styles.gradient}>
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#007AFF" />
-            <Text style={styles.loadingText}>Loading...</Text>
-          </View>
-        </LinearGradient>
-      </SafeAreaView>
-    );
-  }
 
   return (
     <SafeAreaView style={styles.container}>
@@ -73,70 +76,74 @@ export default function LandingScreen({ navigation }) {
           {/* Header */}
           <View style={styles.header}>
             <View style={styles.logoContainer}>
-              <Text style={styles.logoEmoji}>🎨</Text>
+              <LinearGradient
+                colors={['#6366f1', '#8b5cf6']}
+                style={styles.logoGradient}
+              >
+                <Text style={styles.logoEmoji}>✨</Text>
+              </LinearGradient>
               <Text style={styles.logoText}>Dream Machine</Text>
             </View>
+            <TouchableOpacity
+              style={styles.signInButton}
+              onPress={handleGetStarted}
+            >
+              <Text style={styles.signInButtonText}>Sign In</Text>
+            </TouchableOpacity>
           </View>
 
           {/* Hero Section */}
           <View style={styles.heroSection}>
             <Text style={styles.heroTitle}>
-              Your AI Art Gallery{'\n'}
-              <Text style={styles.heroTitleAccent}>Awaits</Text>
+              Create Amazing{'\n'}
+              <LinearGradient
+                colors={['#6366f1', '#8b5cf6']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.gradientText}
+              >
+                <Text style={styles.heroTitleGradient}>AI Art</Text>
+              </LinearGradient>
             </Text>
             <Text style={styles.heroSubtitle}>
-              Connect with Telegram to see all your AI-generated masterpieces in one beautiful gallery.
+              Transform your ideas into stunning artwork with the power of AI. 
+              Get 5 free generations, then unlock unlimited creativity.
             </Text>
             
             <TouchableOpacity
-              style={styles.telegramButton}
-              onPress={handleTelegramLogin}
-              disabled={isLoggingIn}
+              style={styles.getStartedButton}
+              onPress={handleGetStarted}
+              disabled={isLoading}
             >
-              <View style={styles.telegramButtonContent}>
-                {isLoggingIn ? (
-                  <ActivityIndicator size="small" color="#FFFFFF" />
-                ) : (
-                  <>
-                    <Text style={styles.telegramIcon}>📱</Text>
-                    <Text style={styles.telegramButtonText}>
-                      Login with Telegram
-                    </Text>
-                  </>
-                )}
-              </View>
+              <LinearGradient
+                colors={['#6366f1', '#8b5cf6']}
+                style={styles.buttonGradient}
+              >
+                <Text style={styles.getStartedButtonText}>
+                  {isLoading ? 'Loading...' : 'Get Started Free'}
+                </Text>
+              </LinearGradient>
             </TouchableOpacity>
             
-            <Text style={styles.infoText}>
-              🤖 New to our bot? Search @dreamgenie_art_bot on Telegram
+            <Text style={styles.freeText}>
+              5 free generations • No credit card required
             </Text>
           </View>
 
           {/* Features Section */}
           <View style={styles.featuresSection}>
-            <Text style={styles.featuresTitle}>What You'll Get</Text>
+            <Text style={styles.featuresTitle}>How It Works</Text>
             <View style={styles.featuresGrid}>
               <View style={styles.featureItem}>
-                <Text style={styles.featureEmoji}>🖼️</Text>
-                <Text style={styles.featureTitle}>Your Complete Gallery</Text>
+                <LinearGradient
+                  colors={['#6366f1', '#8b5cf6']}
+                  style={styles.featureIcon}
+                >
+                  <Text style={styles.featureEmoji}>💭</Text>
+                </LinearGradient>
+                <Text style={styles.featureTitle}>Describe Your Vision</Text>
                 <Text style={styles.featureDescription}>
-                  See all your AI generations from Telegram in one beautiful iOS gallery
-                </Text>
-              </View>
-              
-              <View style={styles.featureItem}>
-                <Text style={styles.featureEmoji}>💫</Text>
-                <Text style={styles.featureTitle}>Manage Subscriptions</Text>
-                <Text style={styles.featureDescription}>
-                  Upgrade to unlimited generations and manage your account seamlessly
-                </Text>
-              </View>
-              
-              <View style={styles.featureItem}>
-                <Text style={styles.featureEmoji}>🔄</Text>
-                <Text style={styles.featureTitle}>Instant Sync</Text>
-                <Text style={styles.featureDescription}>
-                  New generations appear automatically - your bot and app work as one
+                  Simply describe what you want to create or upload an image to edit
                 </Text>
               </View>
               
@@ -206,23 +213,13 @@ const styles = StyleSheet.create({
     marginRight: 12,
   },
   logoEmoji: {
-    fontSize: 28,
-    marginRight: 12,
+    fontSize: 18,
+    color: 'white',
   },
   logoText: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: 'white',
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: 'white',
-    fontSize: 16,
-    marginTop: 16,
   },
   signInButton: {
     paddingHorizontal: 16,
@@ -244,55 +241,11 @@ const styles = StyleSheet.create({
     paddingBottom: 80,
   },
   heroTitle: {
-    fontSize: 42,
+    fontSize: 48,
     fontWeight: 'bold',
     color: 'white',
     textAlign: 'center',
     marginBottom: 24,
-    lineHeight: 50,
-  },
-  heroTitleAccent: {
-    color: '#007AFF',
-  },
-  heroSubtitle: {
-    fontSize: 18,
-    color: '#9CA3AF',
-    textAlign: 'center',
-    lineHeight: 26,
-    paddingHorizontal: 20,
-    marginBottom: 40,
-  },
-  telegramButton: {
-    backgroundColor: '#007AFF',
-    borderRadius: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 32,
-    marginBottom: 24,
-    shadowColor: '#007AFF',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
-  },
-  telegramButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  telegramIcon: {
-    fontSize: 20,
-    marginRight: 12,
-  },
-  telegramButtonText: {
-    color: 'white',
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  infoText: {
-    fontSize: 16,
-    color: '#6B7280',
-    textAlign: 'center',
-    lineHeight: 22,
     lineHeight: 56,
   },
   gradientText: {
