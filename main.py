@@ -306,6 +306,9 @@ async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str,
         else:
             return {"status": "Error", "error": "No video generated"}
             
+    except asyncio.TimeoutError:
+        print("Kling 2.1 image-to-video timed out after 3 minutes")
+        return {"status": "Error", "error": "Video generation timed out"}
     except Exception as e:
         print(f"Kling 2.1 image-to-video API Error: {e}")
         import traceback
