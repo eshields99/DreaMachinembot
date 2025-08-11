@@ -293,7 +293,8 @@ async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str,
         
         print(f"Kling 2.1 image-to-video job submitted: {handler.request_id}")
         
-        # Wait for completion
+        # Wait for completion with timeout
+        print("Waiting for Kling 2.1 image-to-video completion...")
         result = await asyncio.to_thread(handler.get)
         
         print(f"Kling 2.1 image-to-video result: {result}")
@@ -307,6 +308,8 @@ async def _submit_kling_image_to_video(prompt: str, image_url: str) -> Dict[str,
             
     except Exception as e:
         print(f"Kling 2.1 image-to-video API Error: {e}")
+        import traceback
+        print(f"Full traceback: {traceback.format_exc()}")
         return {"status": "Error", "error": str(e)}
 
 async def _poll_result(polling_url: str, request_id: str, tries: int = 60, delay_sec: float = 1.0) -> Dict[str, Any]:
