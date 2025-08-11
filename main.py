@@ -1073,4 +1073,5 @@ if __name__ == "__main__":
     import uvicorn
     port = int(os.getenv("PORT", 5000))
     print(f"🚀 Starting FastAPI server on port {port}")
-    uvicorn.run(app, host="0.0.0.0", port=port)
+    print(f"🌐 Webhook URL: https://5000-01j4v20b1vj8yqrqh1py3nt8w2.replit.app/webhook")
+    uvicorn.run(app, host="0.0.0.0", port=port, log_level="info")
