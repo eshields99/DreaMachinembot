@@ -360,13 +360,22 @@ async def dashboard(request: Request):
     except Exception as e:
         webhook_info = {"error": str(e)}
     
-    return templates.TemplateResponse("index.html", {
-        "request": request,
-        "bot_info": bot_info,
-        "webhook_info": webhook_info,
-        "webhook_secret": WEBHOOK_SECRET,
-        "base_url": str(request.base_url).rstrip("/")
-    })
+    try:
+        return templates.TemplateResponse("index.html", {
+            "request": request,
+            "bot_info": bot_info,
+            "webhook_info": webhook_info,
+            "webhook_secret": WEBHOOK_SECRET,
+            "base_url": str(request.base_url).rstrip("/")
+        })
+    except Exception as e:
+        return {
+            "status": "FastAPI running", 
+            "error": f"Template error: {e}", 
+            "bot_info": bot_info,
+            "webhook_info": webhook_info,
+            "routes": ["/", "/webhook", "/health", "/test-webhook"]
+        }
 
 @app.get("/health")
 async def health():
@@ -1055,7 +1064,13 @@ async def _handle_video_generation(chat_id: int, prompt: str, user_id: str = Non
             )
         return {"ok": False, "error": error_msg}
 
+@app.get("/test-webhook")
+async def test_webhook():
+    """Test endpoint to verify server is running"""
+    return {"status": "Server is running", "webhook_path": "/webhook", "routes": ["GET /", "POST /webhook", "GET /test-webhook"]}
+
 if __name__ == "__main__":
     import uvicorn
-    port = int(os.getenv("PORT", 8000))
+    port = int(os.getenv("PORT", 5000))
+    print(f"🚀 Starting FastAPI server on port {port}")
     uvicorn.run(app, host="0.0.0.0", port=port)
