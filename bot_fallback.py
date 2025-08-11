@@ -51,16 +51,56 @@ async def handle_text_message(message: Message):
     
     print(f"📝 Received text message: {text} from {first_name}")
     
-    # Send to main server via HTTP
-    try:
-        payload = {
-            "message": {
-                "text": text,
-                "chat": {"id": chat_id},
-                "from": {"id": message.from_user.id, "first_name": first_name}
-            }
+    # Build complete message payload including reply information
+    payload = {
+        "message": {
+            "message_id": message.message_id,
+            "text": text,
+            "chat": {"id": chat_id},
+            "from": {"id": message.from_user.id, "first_name": first_name}
+        }
+    }
+    
+    # Check if this is a reply and include reply information
+    if message.reply_to_message:
+        reply_msg = message.reply_to_message
+        print(f"🔄 REPLY DETECTED in polling bot! Replying to message ID: {reply_msg.message_id}")
+        
+        # Build reply_to_message data structure
+        reply_data = {
+            "message_id": reply_msg.message_id,
+            "from": {
+                "id": reply_msg.from_user.id,
+                "is_bot": reply_msg.from_user.is_bot,
+                "first_name": reply_msg.from_user.first_name
+            },
+            "date": int(reply_msg.date.timestamp()) if reply_msg.date else None
         }
         
+        # Include photo information if the replied message has photos
+        if reply_msg.photo:
+            reply_data["photo"] = []
+            for photo in reply_msg.photo:
+                reply_data["photo"].append({
+                    "file_id": photo.file_id,
+                    "file_unique_id": photo.file_unique_id,
+                    "width": photo.width,
+                    "height": photo.height,
+                    "file_size": photo.file_size
+                })
+            print(f"📸 Reply includes {len(reply_data['photo'])} photo sizes")
+        
+        # Include text/caption if replied message has text
+        if reply_msg.text:
+            reply_data["text"] = reply_msg.text
+        if reply_msg.caption:
+            reply_data["caption"] = reply_msg.caption
+            
+        payload["message"]["reply_to_message"] = reply_data
+        print(f"✅ Reply data prepared, forwarding to main server...")
+    
+    # Send to main server via HTTP
+    try:
         async with httpx.AsyncClient(timeout=30) as client:
             response = await client.post("http://localhost:5000/webhook", json=payload)
             if response.status_code == 200:
